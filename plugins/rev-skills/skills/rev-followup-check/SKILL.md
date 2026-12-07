@@ -159,8 +159,8 @@ for whatever uses it. Apply the rules of the check skills named below; their SKI
    | 機能定義書 Ⅲ．入出力定義 | `design-doc-io-table-check` (CRUD both ways; 用途 when a fix starts reading a table for a new purpose — PSJCO301 AA46: a duplicate check added on 実績取込ﾄﾗﾝ, its 用途 not updated) |
    | 機能定義書 Ⅳ．機能処理概要 | internal checks 1 and 24 against 画面設計書 Ⅳ, ﾁｪｯｸ処理設計書 headings, 更新条件表 |
    | 画面設計書 Ⅳ/Ⅴ/Ⅵ, 画面ｲﾒｰｼﾞ | internal checks 5, 6, 9, 14, 17, 20, 21 |
-   | ﾁｪｯｸ処理設計書 | internal checks 9, 17, 23; `xlsx-db-column-check` step 7 on changed SQL blocks; `update-condition-completeness` C11/C12 when a check on a table the event writes changed |
-   | 更新条件表 | `update-condition-completeness` (C1-C12) for the changed sheet |
+   | ﾁｪｯｸ処理設計書 | internal checks 9, 17, 23, and 26 when a guard (「入力されている場合」) or an item's optionality changed; `xlsx-db-column-check` step 7 on changed SQL blocks (S13 when a 共通ｺｰﾄﾞﾏｽﾀ key changed); `update-condition-completeness` C11/C12 when a check on a table the event writes changed |
+   | 更新条件表 | `update-condition-completeness` (C1-C13) for the changed sheet |
    | ﾌｧｲﾙ出力/入力仕様書 | `file-output-spec-check` (ﾍｯﾀﾞｰ⇔明細, ﾌｧｲﾙﾚｲｱｳﾄ, notes) and the 入力仕様書 ⇔ ﾁｪｯｸ required/format checks |
    | 帳票設計書 | `report-design-check` |
    | sub-program arguments / screen ﾊﾟﾗﾒｰﾀ | internal check 18 against the callers/callees |

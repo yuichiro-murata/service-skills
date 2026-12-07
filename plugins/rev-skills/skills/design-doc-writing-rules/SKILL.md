@@ -1,6 +1,6 @@
 ---
 name: design-doc-writing-rules
-description: Check a design-doc workbook against the self-check workbook's (XXXXX000_ｾﾙﾌﾁｪｯｸ用.xlsx) writing rules: Ⅴ per-item rules (upper-case note on code inputs, button IDs (共通 XJZ/SJZ 9xxx first, else the WG's 9xxx), 選択 = □, No = ZZ9/1から連番/XJZ0425, TextBox/TextArea carry 桁数 and 入力可文字種, 入力可文字種 consistent across screens, zoom buttons 表示 Z + Ⅳ参照), 項番 gaps/duplicates, 取得件数 at the end of each 画面表示仕様 block, the standard ﾚｽﾎﾟﾝｽ wording, screen names followed by their 画面ID, and 画面表示仕様 search conditions (LIKE needs a match mode, 名称 searches 部分一致) and join order (INNER before LEFT), zoom names/IDs vs the ledger, other programs' names vs their file names, the 工程管理 order of quantity/lot/sort items, and leftover placeholders (`？`, `XXX` IDs), renamed terms and ﾕｰｻﾞｰID→作業者ｺｰﾄﾞ. How a doc is written, not cross-references (design-doc-internal-consistency) or ID numbering (naming-standard-compliance). Use when the user asks for 記述ルール/セルフチェック観点 compliance. For a full REV without named checks the entry point is `rev-program-review`; run this standalone only when selected there or asked for by name. Also W7 (zoom names/IDs vs 03.ｽﾞｰﾑ管理台帳), W8 (other programs' names = their 機能定義書 file names) and W11 (明細 items named 項目(1-N), never the marker on 表示).
+description: Check a design-doc workbook against the self-check workbook's (XXXXX000_ｾﾙﾌﾁｪｯｸ用.xlsx) writing rules: Ⅴ per-item rules (upper-case note on code inputs, button IDs (共通 XJZ/SJZ 9xxx first, else the WG's 9xxx), 選択 = □, No = ZZ9/1から連番/XJZ0425, TextBox/TextArea carry 桁数 and 入力可文字種, 入力可文字種 consistent across screens, zoom buttons 表示 Z + Ⅳ参照), 項番 gaps/duplicates, 取得件数 at the end of each 画面表示仕様 block, the standard ﾚｽﾎﾟﾝｽ wording, screen names followed by their 画面ID, and 画面表示仕様 search conditions (LIKE needs a match mode, 名称 searches 部分一致) and join order (INNER before LEFT), zoom names/IDs vs the ledger, other programs' names vs their file names, the 工程管理 order of quantity/lot/sort items, and leftover placeholders (`？`, `XXX` IDs), renamed terms and ﾕｰｻﾞｰID→作業者ｺｰﾄﾞ. How a doc is written, not cross-references (design-doc-internal-consistency) or ID numbering (naming-standard-compliance). Use when the user asks for 記述ルール/セルフチェック観点 compliance. For a full REV without named checks the entry point is `rev-program-review`; run this standalone only when selected there or asked for by name. Also W7 (zoom names/IDs vs 03.ｽﾞｰﾑ管理台帳), W8 (other programs' names = their 機能定義書 file names) and W11 (明細 items named 項目(1-N), never the marker on 表示). Also W12 (two blank rows before each major heading), W13/W14 (change-marking hygiene: struck rows with no margin memo at all, changed text not in the author's colour — 低, never listed in a follow-up), W15 (no message on the 画面ｸﾘｱﾎﾞﾀﾝ), W16 (no focus move after a zoom, unless the screen needs one) and W17 (disabled items' names black in the Ⅰ picture), with `_shared/scripts/marking_scan.py` for W12-W14.
 ---
 
 # design-doc-writing-rules
@@ -20,7 +20,7 @@ section.
 `_DELETED_DIGEST.txt`), reporting conventions. W5 uses the all-WG screen-name list: use the one your
 prompt names, and build it yourself (see W5) when none was handed to you. W7 and W8 use the zoom list and
 the program-name list the same way. Hidden rows and columns of a live sheet (`_HIDDEN.txt`) are read like the
-rest: a W1-W11 finding there is reported with 【非表示】 (this check owns hidden Ⅴ rows, `agent-guide.md`); a
+rest: a W1-W17 finding there is reported with 【非表示】 (this check owns hidden Ⅴ rows, `agent-guide.md`); a
 whole hidden leftover sheet is not this check's.
 
 ## Checks
@@ -935,9 +935,288 @@ findings), and 176 carry no marker at all — an upper bound, since that heurist
 areas. The rule is stated, the practice is uneven: **one line per sheet**, listing its areas (whole area / named
 items), so it does not bury the rest of the report.
 
+### W12 — 大項目の間の空行 (call-out 画面設計書 列12/行44 「大項目の間は２行とする。小項目は１行でよい。(石)」; my-review-skills 〔項目5〕〔機械〕; 回答 20261002 No.52・53, 20261023 PSJCO304 No.41; adopted 2026-12-07)
+
+A major heading is a col-2 (B) cell whose live text starts with a Roman numeral and `．`/`.` (`Ⅰ．`…`Ⅻ．`). Every
+major heading except the sheet's first has exactly **two** blank rows above it. One blank row is enough when the
+row above it is covered by a shape or picture (I/O関連図, 画面ﾚｲｱｳﾄ: the picture often reaches into the next row,
+回答 No.53). Three or more is NG. Zero rows under a shape is 要確認: check where the picture really ends. Severity
+低, **one line per sheet** listing each heading with the count found (`[61,2] 1行`, `[39,2] 11行`).
+
+Run the scan instead of counting by eye. Two blank rows look like one at most zoom levels.
+`python _shared/scripts/marking_scan.py <workbook.xlsx> <scratch>/marking.txt [--hidden] [--tsv]`
+(about 1 s per book; 3.7 s at the 90th percentile; 30-70 s for `SXJCB141`). It writes one line per candidate:
+`W12 <sheet> [r,2] <verdict> 直前の行n=<セル|結合|罫線|図形> <heading>`. It also prints W13 and W14 candidates.
+Read each line in the workbook or the dump before reporting it.
+
+- **Blank row.** No value in cols 1-104 (A-CZ). Struck text is a value: the row is still there, so a struck block
+  followed by two blank rows is fine. The row is also not blank when a shape or picture that ends above the heading
+  covers it (rows beside a shape that crosses the heading row — a picture on the 3D half, a big I/O関連図 frame — are
+  judged by their cells only: `PSJCO502` `GSJC502B` `[1087,2]`, where the Tab遷移ｲﾒｰｼﾞ on the 3D half covers rows
+  1085-1086 and the 2D half shows two blank rows, is fine), when it is
+  spanned by a merged cell whose anchor holds text, or when it is a table row (≥ 10 cells with a left, right or
+  bottom border). The row just under a table that has only top borders counts as blank, because it looks blank.
+  Revision-margin text (col ≥ 105) never makes a row non-blank.
+- **Hidden rows** are skipped in the count: they are neither blank nor content. The verdict says `・非表示行n`.
+- **Shapes.** A shape closes the section only when it ends above the heading. A shape that crosses the heading row
+  does not, for example a big I/O関連図 frame or a picture on the 3D half beside the text. The script marks it
+  `・図形が見出しにかかる`: read those lines.
+- **Sub-levels.** A numeral that does not go up starts a sub-level, not a major heading (帳票設計書 Ⅲ．編集仕様 >
+  「 Ⅰ．1ﾍﾟｰｼﾞ目」).
+- **Not findings:**
+  - the sheets 詳細設計*, *画面ｲﾒｰｼﾞ*, *参考* and 更新条件表記載例;
+  - the 機能定義書 Ⅳ col-3 screen headings (「A.…」「B.…」), which are not major (回答 20261023 PSJCO304 No.41);
+  - the sheet's first heading;
+  - gaps between sub-items: 小項目 1行 is not judged mechanically. The ﾌｧｲﾙ出力仕様書 rule of one row between
+    「1.ﾍｯﾀﾞｰ」「2.明細」「3.ﾌｯﾀｰ」 〔課題165-224〕 is not scanned.
+
+Measured 2026-12-07 over the 129 工程管理 PHASE1-3 books: 1,666 sheets including hidden non-leftover sheets, and
+2,515 headings judged. 2,163 are OK. The other 352 are candidates in 95 books and 250 sheets:
+
+| Gap found | Candidates |
+|---|---|
+| 1 row | 250 |
+| 3 or more rows | 68 (3行 40, 4行 20, 5行 4, 6行 1, 7行 1, 11行 2) |
+| 0 rows under a shape | 32 |
+| 0 rows | 2 |
+
+By sheet: 画面設計書 139, 機能定義書 110, ﾁｪｯｸ処理設計書 41, ﾌｧｲﾙ出力仕様書 32, ﾌｧｲﾙ入力仕様書 16, 帳票設計書 9.
+Every 1-row and 3+-row candidate sampled was real.
+
+Examples:
+- `PSJCB301` ﾁｪｯｸ処理設計書 `[61,2]` Ⅱ．ﾁｪｯｸ処理詳細: only row 60 is blank.
+- `PSJCO602` 機能定義書 `[12,2]` Ⅱ．I/O関連図: only row 11 is blank.
+- `PSJAO702` `GSJA702A` `[39,2]` Ⅱ: 11 blank rows under the layout picture, which ends on row 27.
+- `PSJCOC01` 機能定義書 `[34,2]` Ⅲ: 11 rows.
+- `PSJAO202` `GXJA202A` `[85,2]` Ⅳ: 4 rows.
+- 要確認: `PSJCO404` `GSJC404A` `[56,2]`, where the picture ends on row 55.
+
+### W13 — 取り消し線の行に変更履歴がない (my-review-skills 〔機械〕〔課題165-180〕「取り消し線の行に変更履歴なし」; adopted 2026-12-07)
+
+Change-marking hygiene, **低**. A block of consecutive rows with struck text in cols 1-104 needs a change memo on at
+least one of its rows:
+- A struck merged cell spans all of its rows.
+- Rows with nothing in the body do not break a block.
+- A change memo is any text at col ≥ 105 (DA onward), or a dated memo cell 「yyyy/m/d <担当> …」 anywhere on the row.
+  (No dated memo sat in CV-CZ, cols 100-104, on 2026-12-07, so W2's col ≥ 100 margin gives the same result.)
+  Some sheets keep memos in a body column such as 画面設計書 col 59. That misplacement is the call-out
+  「履歴は欄外に記載する。(2D/3Dに記載しないこと)」, not W13.
+
+Only a total absence of memos is a finding. The memo's wording, date and author, and which change it names, are
+left to the author (回答 20261002 No.48・50・73〜76・102). Write **one line per sheet** listing the blocks, for
+example `行125-126 行削除 [125,4]…` or `行88 語の削除・変更 [88,3]`. The scan above prints them as W13 lines.
+
+- **Neighbouring memo.** A memo on the row directly above or below covers the block only when it is visibly the
+  same edit: the memo row carries the other half of it, as coloured or struck text continuing the same sentence or
+  merged cell. Otherwise report the block. The script shows the neighbour as `・隣接行nに履歴`. In 更新条件表 the
+  update table (cols 2-51) and the 取得条件 panel (cols 54-104) share rows but shift independently, so a
+  neighbouring memo there is usually another change's.
+- **The same edit's memo elsewhere.** A moved row (struck at the old place, red at the new place, memo only at the
+  new place) or a struck reference whose memo sits on the block it refers to is still reported, but cite that memo
+  in the fix: 「`[13,105]` にも `[10,105]` と同じ履歴を」 (`PSJCO502` `ﾁｪｯｸ処理設計書(GSJC502C)` row 13 → row 10;
+  `PSJCO306` `更新条件表(TXJCM008)` `[9,16]` vs the memos at `[24,105]`-`[36,105]`, NCRN-9775). Expect 「記載済み」
+  answers there.
+- **Merged cells.** A memo on any row the merge spans counts. `PSJCB301` `TSJCV016` `P9:AY11` has its memo at
+  `[9,105]`/`[10,105]`, so it is memoed. my-review-skills reports P9 there: that is its false positive.
+- **Not findings:**
+  - a sheet with struck text but no dated memo at all. This is 流用新規 (create-design-doc marks the diff from the
+    copy source with strike and colour, with no row memos by design), or an author who keeps the history on 表紙
+    only. There are 18 such sheets; `PSJCO405` alone would otherwise give 103 lines;
+  - 表紙 and 改訂履歴 sheets;
+  - memo sheets (補足, QA…, 比較, step…, 帳票ｲﾒｰｼﾞ…);
+  - hidden leftover sheets (design-doc-internal-consistency's one line);
+  - a deleted row whose cells are only partly struck. The row is grayed (回答 20261006 No.48). W13 asks whether a
+    memo exists, not whether the strike is complete;
+  - the order of old and new text. 見え消し is being replaced by plain deletion (回答 20261023 PSJCO304 No.42).
+- **In a follow-up**, `rev-followup-check` does not list W13. Its Step 6 already drops a fix without a margin
+  memo.
+
+Measured 2026-12-07 (129 books): 8,499 struck blocks, of which 8,183 have a memo on a row of the block. The other
+316 are candidates in 50 books and 154 sheets: 266 are 語の削除・変更 and 50 are 行削除. 107 of them have a memo on
+the neighbouring row. Two books give most of the candidates:
+- `PXJCO152`: 48.
+- `PSJAO501`: 41, mostly an unrecorded 設備→資源GRP rename across GSJA501B/C. Its 表紙 `[96,25]` records the rename
+  for GSJA501E only.
+
+Examples:
+- `PXJCO152` 機能定義書 `[88,3]` `A-[-⑤-]④.実行処理`: ④ is red, and rows 87-89 have no memo.
+- `PXJCO101` `GXJC101A` `[109,6]`/`[109,17]` `製造ｵｰﾀﾞｰ[-投入-]発行数`.
+- `PSJAO501` `GSJA501B` `[513,12]` `起動時(新規[-,ｺﾋﾟｰ-])`.
+- `PSJCB301` 機能定義書 rows 125-126: the struck No. `1` row has no memo.
+- `PSJCB301` 機能定義書 `[35,27]`: memos only on rows 34 and 36. Read them before reporting.
+
+### W14 — 変更した文字が作者の色になっていない (my-review-skills 〔課題165-178・189・190・191〕「追加・変更した文字は赤字」; adopted 2026-12-07)
+
+Change-marking hygiene, **低**. Text that was added or changed is written in the author's change colour. Red
+`FF0000` is the house colour, but some authors use blue or green consistently (`0000FF`, `3333FF`, `0070C0`,
+`00B050`). Learn the convention from the other changed rows with the same memo date in the workbook, and never
+assume red. Write one line per sheet. The scan prints W14 lines with the date's ratio, for example
+`2026/11/13 の色付き 270/271行`.
+
+- **replace-black — 確定.** A struck token is directly followed by black live text of the same shape: `[-D-]C`,
+  `[-②-]①`, `[-40-]150`, `[-LEFT-]INNER`. The new token was typed in black. A struck prefix of a longer word
+  (`[-S-]XJZ7013`) is a deletion, not a replacement.
+- **row-black — 要確認.** The row's memo says 変更/追加/修正/訂正/記載, but the row has no colour and no strike.
+  The script keeps such a row only when, within ±5 rows, other rows with the same memo date are coloured in the same
+  columns. The black text may be the change, or the memo may describe something not visible (a format change, a
+  moved row).
+  - Without the previous revision, the verdict stays 要確認.
+  - With the previous revision, it is 確定: run `xlsx_diff.py` against the baseline, as rev-followup-check does,
+    and a changed cell whose new live text is black is the finding.
+- **Gate.** The script reports a date only when its coloured rows are at least 60 % (and at least 2) of that date's
+  replace-black, row-black and coloured rows. It skips a sheet where that date's own rows are mostly black (3 or
+  more rows, under 50 % coloured): the author's convention there is black.
+- **Not findings:**
+  - a numbered table row. The script drops every row whose first live cell is a number, since every author retypes
+    Nos in black; a black edit elsewhere on such a row (`PSJCO306` `TSJCD107` row 303) is found only by `xlsx_diff.py`
+    against the baseline;
+  - table header rows;
+  - a row-black row within ±2 rows of a change that has no memo. The memo belongs to that change and is misplaced;
+  - revert memos (取消, 戻し);
+  - memos that only say 削除.
+- **Probable false positive, read the whole value:** a deletion inside a token leaves black text that was already
+  there, for example `PSJCO307` `TXJCM006` `[170,74]` `"[-0-]00016"`.
+- **In a follow-up**, `rev-followup-check` does not list W14. Its Step 6 already drops a fix without red text.
+
+Measured 2026-12-07 (129 books). The dated memo rows break down as:
+
+| Kind of memo row | Rows |
+|---|---|
+| coloured | 66,246 |
+| row-black, before the sibling and renumbering filters | 8,266 |
+| replace-black, before the date gate | 176 |
+| struck only (a deletion) | 14,300 |
+
+54 candidates remain, in 20 books and 31 sheets: 13 replace-black and 41 row-black.
+
+Examples:
+- `PSJCB301` 機能定義書 `[115,12]` `[-D-]C`: memo 2026/11/13, and 270 of the 271 rows changed that day are coloured.
+- `PSJCB301` `TSJCV016` `[9,16]` `[-①画面(GSJC301A)、②-]①起動ﾊﾟﾗﾒｰﾀ` (2026/10/1).
+- `PSJCO204` `GSJC204A` `[627,20]` `①[-G6-]G7).`
+- `PSJCO307` ﾁｪｯｸ処理設計書(GSJC307B) `[11,59]` `(1[-3-]0)` and `[48,59]` `([-12-]9)`.
+- row-black: `PSJCB301` 入力体系による取込ﾁｪｯｸ `[13,5]`-`[13,10]` and `[18,5]`-`[18,10]` `×` (2026/11/25; 7 of the
+  9 rows that day are coloured).
+- row-black: `PXJCO124` 機能定義書 `[202,4]`/`[277,4]`/`[306,4]` (2026/5/15 追加).
+
+**Rounds.** The scan lists every round (`PXJAO701` gives 7 lines from 2024/1/16). In a full REV report, list only
+the candidates whose memo date is after the program's previous REV (the last REV list's A2 date, or the newest memo
+date when no list is at hand), and sum up older rounds in one line 「過去の改訂(～yyyy/m/d)にも黒字の変更 n 件」.
+W13 blocks have no memo date: list them all.
+
+### W15 — 画面ｸﾘｱﾎﾞﾀﾝにﾒｯｾｰｼﾞを出さない (call-out 画面設計書(GXJA802A) 列44/行287 「画面ｸﾘｱﾎﾞﾀﾝ押下時のﾒｯｾｰｼﾞは不要(ｺﾍﾞﾙｺKK)」; adopted 2026-12-07)
+
+画面設計書 Ⅳ: the 画面ｸﾘｱﾎﾞﾀﾝ event — the one whose 画面項目 (col 5) reads 画面ｸﾘｱﾎﾞﾀﾝ once spaces and line breaks
+are removed (`PSJCO502` `GSJC502B` `[876,5]` 「画面ｸﾘｱ⏎ﾎﾞﾀﾝ」) — has `-` in its ﾒｯｾｰｼﾞ column (col 43), and its 処理内容
+shows no confirmation. A
+confirmation message there is **低**, one line per sheet listing the events. Examples of such messages:
+`ｸﾘｱします。よろしいですか？`, `設定をｸﾘｱします。よろしいですか？`, with or without a message ID
+(`PXJCO313` `XJZ7004`). The fix is `-` in the ﾒｯｾｰｼﾞ column.
+
+The rule is being applied: after REV, `PSJCO301` `GSJC301A` `[38,43]`, `PSJCO304` `GSJC304A` `[293,43]` and
+`GSJC304B` `[230,43]` struck exactly this message.
+
+- **Not findings:**
+  - other clear buttons (明細ｸﾘｱ, 分割設定のｸﾘｱ…) and mode switches that clear the screen. The call-out is about
+    the 画面ｸﾘｱﾎﾞﾀﾝ only;
+  - a message that is already struck;
+  - what 画面ｸﾘｱ resets. That is the 検索条件保存ﾏｽﾀ wording of 〔観点33〕, not this rule.
+
+Measured 2026-12-07 over the 画面設計書 Ⅳ of the 129 books: 176 画面ｸﾘｱﾎﾞﾀﾝ events in 95 books. 146 have no
+message. 30 have one, in 19 books and 30 sheets:
+- PH1/PH2: `PSJAO203` GSJA203B `[977]`; `PSJAO241` GSJA241B, all three tabs; `PSJAO401` GSJA401B `[881]` and
+  GSJA401F `[558]`; `PSJAO702` GSJA702A `[146]`; `PXJAO233` GXJA233B `[388]` and GXJA233C `[108]`; `PXJCO906`
+  GXJC906A `[436]` and GXJC906B `[650]`; `PXJCO313` GXJC313A `[548]`.
+- PH3: `PSJAO205` GSJA205B/D; `PSJCO402` GSJC402A `[377]` and GSJC402B `[170]`; `PSJCO801` GSJC801B; `PSJCO802`
+  GSJC802B/C; `PSJCO806` GSJC806A; `PSJCOA06` GSJCA06B; `PSJCOA09` GSJCA09B/D/F; `PSJCOB02` GSJCB02A; `PSJCOB06`
+  GSJCB06A; `PSJCOB07` GSJCB07A; `PSJCOB09` GSJCB09B; `PSJCOB10` GSJCB10B/C.
+
+The PH3 events copy one template. Expect the message in new docs.
+
+### W16 — ｽﾞｰﾑ後のﾌｫｰｶｽ (call-out 画面設計書(GXJA802A) 列6/行299 「ｽﾞｰﾑﾎﾞﾀﾝ押下時の処理完了後ﾌｫｰｶｽ移動は行わない。ただし、個別に設定する必要がある場合は移動可能とする。(ｺﾍﾞﾙｺKK)」, with 列42/行279 「ｲﾍﾞﾝﾄ後のﾌｫｰｶｽ移動の記載を行う。ﾛｽﾄﾌｫｰｶｽ時は不要(宮)」; adopted 2026-12-07)
+
+画面設計書 Ⅳ. The rule covers two kinds of event:
+- every zoom button (画面項目 `…ｽﾞｰﾑ`);
+- a button or link whose only job is to open a zoom and take its value (`管理No検索ﾎﾞﾀﾝ`, `移動ﾛｯﾄ検索ﾎﾞﾀﾝ`).
+
+Its last step is the house sentence 「処理完了後、ﾌｫｰｶｽ移動は行わない。」. 「ﾌｫｰｶｽは移動しない。」 and 「ﾌｫｰｶｽは<ｽﾞｰﾑ>のままとする。」
+mean the same and are fine.
+
+- **Focus moved after the zoom — 低, 要確認.** For example 「ﾌｫｰｶｽを次TAB位置にｾｯﾄする。」 or 「G1.作業者ｺｰﾄﾞにﾌｫｰｶｽする。」.
+  The call-out allows a move when the screen needs one, so ask rather than order: 「ｽﾞｰﾑ後のﾌｫｰｶｽ移動は原則行わない
+  (ｾﾙﾌﾁｪｯｸ 列6/行299)。個別に必要な場合はその旨を、不要なら『処理完了後、ﾌｫｰｶｽ移動は行わない。』に」. Write one line
+  per sheet listing the events.
+- **No focus sentence — 低.** Add 「処理完了後、ﾌｫｰｶｽ移動は行わない。」.
+- **Not this rule:**
+  - a button that runs the zoom's result through a check and adds rows (`PSJCO501` GSJC501B `[792]` and `PSJCO502`
+    GSJC502B `[875]` 管理No選択ﾎﾞﾀﾝ). Their focus is that screen's design;
+  - a button that opens another program's sub-screen, even one that returns a value (`PSJCO502` `GSJC502B` `[929]`
+    編集ﾎﾞﾀﾝ → PSJCO510): it is not a zoom;
+  - the ﾛｽﾄﾌｫｰｶｽ of the code item, which needs no focus sentence (call-out 列42/行279);
+  - ｽﾞｰﾑｲﾝ/ｽﾞｰﾑｱｳﾄ of a picture;
+  - the other focus call-out, 列59/行284 「検索ﾎﾞﾀﾝのｲﾍﾞﾝﾄがある場合、「ﾌｫｰｶｽを検索ﾎﾞﾀﾝにｾｯﾄする。」にする」.
+
+Measured 2026-12-07 over the 129 books: 613 zoom events, which are 601 buttons named ｽﾞｰﾑ and 12 zoom-only buttons
+or links.
+
+| Focus after the zoom | Events | Books | Sheets |
+|---|---|---|---|
+| stays (473 use the house sentence) | 543 | 76 | |
+| moves | 60 | 12 | 16 |
+| no focus sentence | 8 | 5 | |
+
+Events that move the focus:
+- `PXJCO128` GXJC128B `[465]`-`[482]`: 10.
+- `PXJCO163` GXJC163B `[735]`-`[753]`, `[909]`, `[911]`: 10.
+- `PXJCO134` GXJC134A `[431]`-`[444]`: 9.
+- `PXJCO124` GXJC124A `[829]`-`[885]`: 6.
+- `PXJCO313` GXJC313A `[550]`-`[555]`: 6, each 「ﾌｫｰｶｽを次TAB位置にｾｯﾄする。」.
+- `PSJAO502` GSJA502A/B/C: 6, 「ﾌｫｰｶｽはG1.<ｺｰﾄﾞ>に移動する。」.
+- `PXJCO906` GXJC906A/B: 5.
+- `PXJCO123` GXJC123A `[509]`/`[513]`.
+- `PSJCO205` GSJC205A `[392]`/`[393]`.
+- `PXJCO122` GXJC122A `[634]`.
+- zoom-only buttons: `PXJCO130` GXJC130A `[209]` and GXJC130B `[670]`; `PSJCO902` GSJC902B `[148]`.
+
+Events with no focus sentence:
+- `PXJAO701` GXJA701B `[1292]`.
+- `PXJAO233` GXJA233A `[394]` and GXJA233B `[468]`.
+- `PSJCO205` GSJC205A `[400]`.
+- `PSJCO305` GSJC305A `[422]`/`[423]`.
+- `PXJCO101` GXJC101A `[586]`/`[587]` (links).
+
+The movers write a deliberate per-item tab chain, so expect 「個別に必要」 answers and keep the 要確認 wording.
+
+### W17 — 非活性項目の名称は黒文字 (call-out 画面設計書(GXJA802A) 列33/行8 「画面項目非活性時、名称が表示される箇所は灰色文字でなく、黒文字。」, also レビュー観点 row 18; adopted 2026-12-07)
+
+In the Ⅰ．画面ﾚｲｱｳﾄ picture, disabled items keep black text, and so does a name shown beside a code (`取引先略式名`,
+`作業者名`). The house way to show "not editable" is a gray background, as in the sample GXJA802A
+取引先略式名/取引先名. Gray text in such a field is **低**, one line per sheet naming the fields.
+
+A text-only REV cannot see this. Check it while reading the Ⅰ picture: design-doc-internal-consistency check 5
+extracts it with `_shared/scripts/extract_images.py <workbook> <scratch>/img --sheets ^画面設計書`. When no picture is
+read, put W17 under "not checked".
+
+- **Not findings:** gray (disabled) buttons, including a Button drawn as gray text without a frame (`PSJCO306`
+  `GSJC306A` 実績表項目, Ⅴ `[735,18]` = Button); unselected tab captions; anything on 画面ｲﾒｰｼﾞ sheets (not reviewed).
+
+Measured 2026-12-07:
+- Text: no design cell in the 129 books pairs 非活性 with a colour word or says 灰色文字.
+- 画面設計書: 219 of the 220 visible sheets draw Ⅰ as a picture. None of the 10,061 cells above Ⅱ has gray text.
+- 画面ｲﾒｰｼﾞ sheets: 74 gray cells, all of them `PSJAO241`'s unselected tabs.
+- Pictures: five were sampled, and all draw disabled and name fields black on gray: `PXJCO128` GXJC128B, `PSJCO305`
+  GSJC305A, `PXJCO163` GXJC163B, `PSJCOB10` GSJCB10B, `PSJAO401` GSJA401A.
+
+Expect few findings. The rule is here so that a new mockup does not regress.
+
+Validation of W12-W17, 2026-12-07, on two books not used above (`PSJCO306`, `PSJCO502`): the scan ran in 1.6-1.9 s and
+gave W12 2 (both 1-row gaps, `GSJC306A` `[63,2]`, `GSJC306B` `[25,2]`) and W13 5, all real; an independent re-count
+matched it exactly. W14-W17 gave none (3 画面ｸﾘｱ events, 12 zoom events, 3 pictures read). The wording fixes above
+(shapes beside a heading, memos of the same edit elsewhere, numbered rows, line breaks in item names, sub-screen
+buttons, frameless gray buttons) come from that run.
+
 ## Reporting
 
-Group by check (W1-W11), then by sheet. Every rule here is low severity on its own unless the check
+Group by check (W1-W17), then by sheet. Every rule here is low severity on its own unless the check
 says otherwise (a duplicate/misfiled circled section that another doc cites by number is 中; a
 placeholder ID such as `XXXXｽﾞｰﾑ(XXXXXXX)` is 中 (W7d) — a bare col-54 `XXXXXXX` is not reported, W10a). When one deviation repeats across a whole sheet, report it
 once per sheet with the cells listed, as each section says — these rules fire widely and a row-by-row

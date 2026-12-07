@@ -1,6 +1,6 @@
 ---
 name: update-condition-completeness
-description: Check a program's 更新条件表(<TableID>) sheets against the table's ﾃｰﾌﾞﾙﾚｲｱｳﾄ: every column present in order (C1), notnull columns set on INSERT (C2), primary keys set on INSERT and [KEY] on UPDATE/DELETE (C3), 共通項目 conventions (登録者/登録日時 INSERT only, 更新者/更新日時, 排他ﾌﾗｸﾞ, 更新ﾌﾟﾛｸﾞﾗﾑID) (C4), optimistic lock specified (C5), 更新条件 trigger matching a real screen event (C6), ①②… sources defined (C7), ｼｽﾃﾑ日時 format notes (C8), 更新概要「①画面(画面ID)、②ﾛｸﾞｲﾝ情報」(C9), 「※DELETE→INSERT」 noted on a delete-then-insert block (C10), rows of one event colliding on the table's unique index — import/list rows without an in-input duplicate check, two INSERTs from one source row (C11), and a duplicate/existence check that catches the rows the same event's DELETE→INSERT would clear, blocking a re-run (C12). Asks whether the UPDATE/INSERT/DELETE spec is complete enough to code from — not whether a column exists (xlsx-db-column-check) or the table is declared (design-doc-io-table-check). Use when the user asks to check 更新条件表 completeness, NOT NULL/主キー/共通項目の設定漏れ, ｼｽﾃﾑ日時の書式注記漏れ or ユニークキーの重複. For a full REV without named checks the entry point is `rev-program-review`; run this standalone only when selected there or asked for by name.
+description: Check a program's 更新条件表(<TableID>) sheets against the table's ﾃｰﾌﾞﾙﾚｲｱｳﾄ: every column present in order (C1), notnull columns set on INSERT (C2), primary keys set on INSERT and [KEY] on UPDATE/DELETE (C3), 共通項目 conventions (登録者/登録日時 INSERT only, 更新者/更新日時, 排他ﾌﾗｸﾞ, 更新ﾌﾟﾛｸﾞﾗﾑID) (C4), optimistic lock specified (C5), 更新条件 trigger matching a real screen event (C6), ①②… sources defined (C7), ｼｽﾃﾑ日時 format notes (C8), 更新概要「①画面(画面ID)、②ﾛｸﾞｲﾝ情報」(C9), 「※DELETE→INSERT」 noted on a delete-then-insert block (C10), rows of one event colliding on the table's unique index — import/list rows without an in-input duplicate check, two INSERTs from one source row (C11), and a duplicate/existence check that catches the rows the same event's DELETE→INSERT would clear, blocking a re-run (C12), and an UPDATE/DELETE whose [KEY] can match several rows of a table without a primary key while the block's own fetch picks one row (C13). Asks whether the UPDATE/INSERT/DELETE spec is complete enough to code from — not whether a column exists (xlsx-db-column-check) or the table is declared (design-doc-io-table-check). Use when the user asks to check 更新条件表 completeness, NOT NULL/主キー/共通項目の設定漏れ, ｼｽﾃﾑ日時の書式注記漏れ or ユニークキーの重複. For a full REV without named checks the entry point is `rev-program-review`; run this standalone only when selected there or asked for by name.
 ---
 
 # update-condition-completeness
@@ -293,7 +293,9 @@ the `＜ｲﾝﾃﾞｯｸｽ情報＞` label makes `I01` a key (step 2); a tabl
   (`TXJCM008` block@147: text says `管理No、枝番`, keys add `[172,18]=[KEY]G5).工程ｺｰﾄﾞ`), or when a
   leading/parent PK column is missing and nothing documents the range.
   For a partial-key **UPDATE**, report at 要確認 unless the 更新条件 states the range is intended
-  (`次工程ｺｰﾄﾞで作業着手をUPDATE` explains it), quoting that text.
+  (`次工程ｺｰﾄﾞで作業着手をUPDATE` explains it), quoting that text. Even with that text, when the same block's 取得条件
+  picks one row of that range (複数件 + 先頭1件 / MAX / MIN), report it here at 要確認, gathering the evidence as C13
+  step 3 does — C13 itself covers only tables without a primary key.
   **Exception — suppress it for the DELETE half of a DELETE⇒INSERT block.** Where a block pairs a
   DELETE with one or more INSERTs on the same table, deleting by a partial key is the whole point:
   the statement clears every child row for a parent key and the INSERTs rewrite them. Flagging it
@@ -516,6 +518,44 @@ sub-screen's button has its own ﾁｪｯｸ sheet: `PSJCO306` `GSJC306B`). Not 
 partitions (`GSJC306B` No.5 `N21` reads the 移動元 資源, the DELETE clears the 移動先's, No.2 `N12` forbids 移動先 = 移動元).
 An **排他ﾁｪｯｸ** hit by the event's own previous commit (the screen is not re-searched after the import, so the stored
 排他ﾌﾗｸﾞ is stale: `PSJCO405` `GSJC405B` No.16 `N54`, Ⅳ No.8 `X216`) — 低 when a re-search clears it, 高 when nothing does.
+
+**C13 — an UPDATE / DELETE whose `[KEY]` can hit several rows the block means as one — 中/要確認.** (my-review-skills
+`PSJCB301` No.9, ported 2026-12-07.) C3 compares `[KEY]` with the primary key; it has nothing to compare on a table
+whose ﾃｰﾌﾞﾙﾚｲｱｳﾄ says 「ﾕﾆｰｸｷｰ 無し」 (33 layouts on 2026-12-07, 24 of them with a ﾕﾆｰｸｲﾝﾃﾞｯｸｽ). For every UPDATE /
+DELETE on such a table:
+1. Compare `[KEY]` with every ﾕﾆｰｸｲﾝﾃﾞｯｸｽ in ＜ｲﾝﾃﾞｯｸｽ情報＞ (index names are I01…, sometimes typed IO1). Covering
+   one → one row; done.
+2. Otherwise the statement hits every row matching `[KEY]`. A DELETE that clears a set is meant (a 取消/削除 cascade,
+   the DELETE half of DELETE→INSERT, a purge of a work table, a 洗替 documented in 特記事項) — not a finding. An UPDATE
+   is meant when the 更新条件 or 特記事項 says 全件 / 該当する全ての行 / 複数件, or when nothing in the block points at
+   one row.
+3. **The finding:** the same block's 取得条件 reads the same table on the same columns as `[KEY]`, with 取得件数
+   「複数件」 and a pick of one row (特記事項 「※先頭ﾚｺｰﾄﾞ1件を取得する。」, 「1件目」, MAX / MIN of a column, a sort plus
+   1件), and the UPDATE's 更新条件 or values hang on that row (「③作業着手が存在する場合」). The writer pictured one row;
+   the statement updates all of them. Quote the 更新条件, the `[KEY]` cells, the fetch's 取得件数 / 特記事項 and the index
+   `[KEY]` does not cover. Fix: 「※…は全件を更新する」 in the 更新条件, or add the index columns that tell the rows apart
+   to `[KEY]` with the picked row's values. `PSJCB301` `更新条件表(TXJCD104)` UPDATE block (header row 58): `P56`
+   「…①.次工程ｺｰﾄﾞで取得した③作業着手が存在する場合、①.次工程ｺｰﾄﾞで作業着手をUPDATE。⏎※完了作業者≠NULLの場合」;
+   `[KEY]` `R59` 会社ｺｰﾄﾞ, `R67` 部門GRP, `R70` 管理No, `R71` 枝番, `R79` 次工程ｺｰﾄﾞ; fetch No.3 (`BP52` TXJCD104,
+   `BF55`-`BF59` the same five columns, `BD61` 作業日時 ASC, `BG62` 複数件, `BB64` 「※先頭ﾚｺｰﾄﾞ1件を取得する。」); the
+   layout (`PH2\TXJCD104` `A40` 「ﾕﾆｰｸｷｰ 無し」, `A41` ﾕﾆｰｸｲﾝﾃﾞｯｸｽ I03 = 会社ｺｰﾄﾞ・部門GRP・管理No・枝番・作業実績区分・
+   作業者ｺｰﾄﾞ・資源ｺｰﾄﾞ・工程ｺｰﾄﾞ). Several 着手 rows on the next process share the `[KEY]`; whether all of them or only ③
+   are updated is not written (the values do not come from ③ — `R82` "22", `R83`-`R86` ④ — so 全件 is the likely intent:
+   say so). The online source counts instead of picking (`PXJCO161` `TXJCD104` `BP183` 「※COUNT関数にて該当件数を取得」,
+   `BG195` 1件) — there every matching row is meant and nothing is reported; the import changed the fetch and left the
+   statement.
+4. A 更新条件 that names the key (「①.次工程ｺｰﾄﾞで作業着手をUPDATE」) does not settle it when the block's own fetch picks
+   one row — C3's range exemption assumes no such fetch.
+On a table with a PK, the same pick-one evidence belongs to C3's partial-key UPDATE (要確認): cite it there and do not
+report twice (`PSJCO306` `TSJCD107` UPDATE @15 — its fetch @24, 1件, narrows on ｻﾔ段1開始, which `[KEY]` omits).
+Not findings: an UPDATE whose fetch only counts; a 複数件 fetch with no pick (the whole set is meant); 「先頭n桁」
+substrings (`PSJCO306` 「サヤNo(先頭1桁)」) and MIN() / MAX() inside another fetch's sort; a name mismatch paired with
+DELETE→INSERT (`PXJCO192` `TSJCM139WF` @14). Measured 2026-12-07 over 128 books: 764 UPDATE / DELETE operation
+columns, 729 resolved to a layout (TXJZM005 and other unresolved tables not judged); 696 on PK tables (384 covered,
+312 partial — C3); 33 on no-PK tables: 6 cover a ﾕﾆｰｸｲﾝﾃﾞｯｸｽ, 27 do not = 25 DELETE (not findings) + 2 UPDATE
+(`PXJCO161` @189 count-only, `PSJCB301` @58 the finding). Pick-one fetches over an uncovering `[KEY]`, corpus-wide:
+1 real, 2 noise. A fresh run reproduced @58 and found nothing on `PSJCO502` / `PSJCO201`, whose no-PK tables are
+INSERT only.
 
 ### 5. Verify before reporting
 

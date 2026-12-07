@@ -1,6 +1,6 @@
 ---
 name: xlsx-db-column-check
-description: Check whether a design doc (機能定義書/画面設計書/更新条件表) references DB columns that do not exist in the table's ﾃｰﾌﾞﾙﾚｲｱｳﾄ, and whether each screen item's 桁数 matches the column's length (e.g. a 工程名 TextBox of 30 against NVARCHAR2(60)). For 検索条件保存ﾏｽﾀ (TXJAM100) it also flags a saved master-derived name shown as a Label (only the code should be stored) and a typed search condition that is not saved (self-check No.47). It also reads each 参照ｴﾝﾃｨﾃｨ block as SQL (step 7): NULL compared with =/<>, COUNT counting the wrong unit, a LEFT-joined column in WHERE, existence checks not narrowed to the business unit, one =/<> against a multi-valued 移動ﾛｯﾄ状態 group, 共通ｺｰﾄﾞﾏｽﾀ read without excluding the $$ row, a written 停止日時 condition with the wrong direction or a broken pair, 取得件数 1件 not guaranteed by the key, existence checks as INNER JOIN, TIMESTAMP ranges without 00:00:00/23:59:59, GROUP BY vs 取得項目, and ｿｰﾄ順 that leaves the order non-unique. Distinct from design-doc-io-table-check, which asks whether a table is declared at all. Use when the user asks to verify a program's design doc against the DB design files, e.g. 「使っているカラムがDB設計書に存在するか確認して」「存在しないカラムを使っていたら教えて」. For a full REV without named checks the entry point is `rev-program-review`; run this standalone only when selected there or asked for by name.
+description: Check whether a design doc (機能定義書/画面設計書/更新条件表) references DB columns that do not exist in the table's ﾃｰﾌﾞﾙﾚｲｱｳﾄ, and whether each screen item's 桁数 matches the column's length (e.g. a 工程名 TextBox of 30 against NVARCHAR2(60)). For 検索条件保存ﾏｽﾀ (TXJAM100) it also flags a saved master-derived name shown as a Label (only the code should be stored) and a typed search condition that is not saved (self-check No.47). It also reads each 参照ｴﾝﾃｨﾃｨ block as SQL (step 7): NULL compared with =/<>, COUNT counting the wrong unit, a LEFT-joined column in WHERE, existence checks not narrowed to the business unit, one =/<> against a multi-valued 移動ﾛｯﾄ状態 group, 共通ｺｰﾄﾞﾏｽﾀ read without excluding the $$ row, a written 停止日時 condition with the wrong direction or a broken pair, 取得件数 1件 not guaranteed by the key, existence checks as INNER JOIN, TIMESTAMP ranges without 00:00:00/23:59:59, GROUP BY vs 取得項目, ｿｰﾄ順 that leaves the order non-unique, and 共通ｺｰﾄﾞﾏｽﾀ keys/ﾎﾞﾃﾞｨ that disagree with 02.共通ｺｰﾄﾞﾏｽﾀ設定値 (a 6-digit 工程ｺｰﾄﾞ passed to a key defined as 工程ｺｰﾄﾞ5桁, a ﾎﾞﾃﾞｨ read off its number) (S13). Distinct from design-doc-io-table-check, which asks whether a table is declared at all. Use when the user asks to verify a program's design doc against the DB design files, e.g. 「使っているカラムがDB設計書に存在するか確認して」「存在しないカラムを使っていたら教えて」. For a full REV without named checks the entry point is `rev-program-review`; run this standalone only when selected there or asked for by name.
 ---
 
 # xlsx-db-column-check
@@ -448,7 +448,7 @@ no 更新条件表 sheet at all), there is nothing to run 6/6b against: say in o
 checks could not run and why, mark it 要確認, and leave the missing-sheet finding itself to
 `design-doc-io-table-check` step 6 when it is in the run (report it here only without it).
 
-### 7. SQL semantics of the 参照ｴﾝﾃｨﾃｨ blocks (S1-S12)
+### 7. SQL semantics of the 参照ｴﾝﾃｨﾃｨ blocks (S1-S13)
 
 Steps 2-5 ask whether a column exists and fits; this step asks whether the query, read as SQL, returns
 what the block's title and its users (Ⅰ checks, Ⅴ 説明) say it does. Scope: every live 参照ｴﾝﾃｨﾃｨ block step 2
@@ -695,6 +695,95 @@ free key column: name the key column directly.
 **Limits of the 2026-10-28 measurement, to keep in mind when re-deriving:** "fixed by `=`" was taken from both sides
 of 検索条件 and 結合条件 without checking that the joined side is unique, so S8/S12 under-count. Re-read the block before reporting.
 
+**S13 — 共通ｺｰﾄﾞﾏｽﾀ keys and ﾎﾞﾃﾞｨ that do not match 02.共通ｺｰﾄﾞﾏｽﾀ設定値 — 高 when a key whose fixed length 02 states
+(先頭n桁 / n桁) is passed untruncated, as graded below; 中 for a ﾎﾞﾃﾞｨ read off its defined number or a variable key
+against ALL-only data rows; else 要確認.** (my-review-skills チェック観点「共通ｺｰﾄﾞﾏｽﾀのｷｰ定義」,
+`PSJCB301` my-review No.1; ported 2026-12-07.) A TXJAM008 lookup is only as good as the values it passes for ｷｰ2/ｷｰ3:
+`02.共通ｺｰﾄﾞﾏｽﾀ設定値_<WG>.xlsx` says what each key of a JOB/ｷｰ1 holds — often with a length (`工程ｺｰﾄﾞ5桁`,
+`工程ｺｰﾄﾞ(先頭5桁)`, `工程ｺｰﾄﾞ(6桁)`) — and what each ﾎﾞﾃﾞｨ holds. A 6-digit 工程ｺｰﾄﾞ against a key defined as 5 digits never
+matches (`PXJCO161` fixed the same by NCRN-7851).
+- **Finding the definition.** The owner file follows the JOB (XJC/SJC 工程管理, XJA/SJA 基準情報, XJZ/SJZ 共通, XJD/SJD
+  品質管理, XJB/SJB 受注出荷; `…\01_Doc\04_共通設計\`), sheet `共通ｺｰﾄﾞﾏｽﾀ(JAGUR)【<JOB>】<WG>` (`(刷新)` for SJA); skip
+  `_BK` / `権限` / `参考` sheets and a `★仮★` copy in another WG's file (XJA/36 in 工程管理 r1691 keeps ﾎﾞﾃﾞｨ1 only, 基準情報
+  r286/287 has four). Columns: A name, B JOB, C ｷｰ1, D ｷｰ2, E ｷｰ3, ﾎﾞﾃﾞｨn in column n+5 (F = ﾎﾞﾃﾞｨ1 … AI = ﾎﾞﾃﾞｨ30). Take
+  the rows whose B/C (and D, when the query fixes ｷｰ2) match and read the meaning from, in order: (1) the meaning row after
+  the `$$` row — B empty, or D/E/F holding Japanese headings rather than values (SJA/J0 r894 and SJC/58 r641 carry them
+  in E/F) — where D is ｷｰ2's meaning when ｷｰ2 varies, E is ｷｰ3's and F… the ﾎﾞﾃﾞｨ's (SJC/86/09 r839/r840: `E840` `工程ｺｰﾄﾞ5桁`); (2) the JAGUR CSV in the `$$` row's G (header 「ﾎﾞﾃﾞｨ2／ﾎﾞﾃﾞｨ1～14
+  定義」), groups of five `name,length,…` — the first is ｷｰ3, then ﾎﾞﾃﾞｨ1… (XJC/03/00 r3 `工程ｺｰﾄﾞ5桁,5,…`); (3) the data
+  rows — real values, or placeholders (`(確定次第記載)`, `(工程ｺｰﾄﾞ5桁)`, `KOTEI001`) that confirm nothing. One JOB/ｷｰ1 can
+  hold two settings (SJC/AJ r1298 焼成資源工程 ｷｰ2 = 資源ｺｰﾄﾞ / ｷｰ3 = 工程ｺｰﾄﾞ, r1336 設備別項目非表示設定 ｷｰ2 = 00 / ｷｰ3 =
+  資源ｺｰﾄﾞ): use the block whose ｷｰ2 and name fit the query's title. Read only the owner's sheet, live
+  (`live_dump.py <…\02.共通ｺｰﾄﾞﾏｽﾀ設定値_工程管理.xlsx> <out> --sheets "【SJC】"`); `02.共通ｺｰﾄﾞﾏｽﾀ_使用箇所一覧.xlsx` (last
+  updated 2024/04/04) records usage, not meanings.
+- **Comparing**, per query after S6's 取得件数 split — 参照ｴﾝﾃｨﾃｨ blocks, 更新条件表 side blocks (取得ﾃｰﾌﾞﾙ名
+  `TXJAM008:共通ｺｰﾄﾞﾏｽﾀ`, `共通ｺｰﾄﾞﾏｽﾀ.ｷｰn` col 58, value col 74, and the block's 特記事項) and the prose lookups of a
+  ﾁｪｯｸ詳細 (`BG` 「共通ｺｰﾄﾞﾏｽﾀ.ｷｰ3 = 画面.発行枚数」) alike; `A.JOBｺｰﾄﾞ` and `A.ｼﾞｮﾌﾞｺｰﾄﾞ` are both the JOB condition:
+  - **length** — only when the meaning row states a fixed length (`5桁`, `(先頭5桁)`, `(5桁)`), or a JAGUR CSV length
+    equals the length of every real data value: a CSV length is the column's maximum, and shorter values are right
+    (XJC/H6 「保留区分,5」 with data GGV/TTV — passing the 3-character 保留区分 is correct). The value passed must then
+    say so: `先頭5桁`, `SUBSTR(…,1,5)`, `(先頭5桁)`, or a `※n` / `※特記事項No.n` that does (resolve it first — `PXJCO161`
+    `更新条件表(TXJCM006)` No.22/23 truncate in 特記事項 `[198,57]`/`[211,57]`). 工程ｺｰﾄﾞ is NVARCHAR2(6) (TXJCM006,
+    TSJCD107). 02 means what it writes: SJC/AA 00004/00006/00015 are `工程ｺｰﾄﾞ5桁`, 00016 is `工程ｺｰﾄﾞ(6桁)`, 00012 plain
+    `工程ｺｰﾄﾞ` (no length, nothing to check). Before grading, list the other lookups of the same JOB/ｷｰ1 (and ｷｰ2 when
+    it is a literal) in the books (grep the sheet XML, `xlsx_zip.py` `iter_sheets()`) and look at the data rows;
+  - **ALL-only data rows** — a variable ｷｰ2/ｷｰ3 against data rows that hold only `ALL` for that key, with no ALL
+    fallback in the block, finds nothing every time — 中: `PSJCO502` `画面設計書(GSJC502B)` (6) `[282,28]`/`[283,28]`
+    (also (10) `[507,28]`, (12) `[676,28]`) passes 加工GRP to XJC/H6 ｷｰ2 (data r1641/r1642 ｷｰ2 = ALL), so 保留区分名 is
+    always NULL; `PSJCO201` writes the same lookup with ※ALL 再検索;
+  - **ﾎﾞﾃﾞｨ** — every `X.ﾎﾞﾃﾞｨn` read must be a column the definition names, and the 取得項目 name should be the meaning
+    at n: report when the item's meaning sits at another n, or when the meaning row and every data row leave n empty;
+  - **literal keys** — a literal ｷｰ3 in no data row passes when the data rows hold `ALL` and the block carries the
+    fallback (`※.該当ﾃﾞｰﾀが存在しない場合、"ALL"で再検索`); a fixed literal where the meaning is a ﾛｸﾞｲﾝ情報 value
+    (事業部ｺｰﾄﾞ written `"101"`) is reported (none measured);
+  - **existence** — a JOB/ｷｰ1 with no row in any 02 file.
+- **Grading.** **高** when the definition states the length, the value is passed whole, and either the data rows are real
+  values of that length or another lookup of the same JOB/ｷｰ1 already truncates (this caller is the outlier); say what
+  follows — an INNER JOIN that returns nothing, a check skipped through 「取得できない場合"0"」, the ALL row every time.
+  **中** when a ﾎﾞﾃﾞｨ read sits off its defined number and the data rows show the value elsewhere, a literal
+  contradicts uniform data rows with no fallback, or a variable key meets ALL-only data rows with no fallback. **要確認** when every caller passes the whole value and the data rows are
+  placeholders (02 or the docs may be the one to fix), when the JOB/ｷｰ1 is not in 02 (name the JOB that has the same
+  ｷｰ1/ｷｰ2/ｷｰ3 shape), when the read ﾎﾞﾃﾞｨ is empty in the definition and in every data row (02 may lag the doc), and when
+  the program's own 画面ID/ﾌﾟﾛｸﾞﾗﾑID is missing from the data rows with no ALL fallback (register it in 02 or add the
+  fallback — `PSJCO502` `更新条件表(TSJCD504)` No.1 `[15,74]` "GSJC502B" on SJC/52, whose only data row r589 is GSJC504A:
+  ③ is always 0件 and ※3 never lets TSJCD504 be inserted; `PSJCO501`/`503`/`504` share the shape), and when the
+  program's own data row exists but holds a placeholder (SJC/15 r147 `(確定次第記載 ﾛｯﾄｶｰﾄﾞ発行)`: the ALL row r145 is
+  never reached). Word a 要確認 that 02 may be the side to fix as 「02 と設計書のどちらを直すか確認」, one line per
+  JOB/ｷｰ1. A block whose data rows are all placeholders (SJC/77, r764 `(確定次第記載)` only) is 「02 未記載」 — one line
+  per JOB/ｷｰ1 in the summary, not a per-program finding.
+- **Examples** (2026-12-07). 高: `PSJCO309` `画面設計書(GSJC309B)` `[292,29]` and `(GSJC309C)` `[286,29]` ①対象工程取得 join
+  `A INNER JOIN B` on `B.ｷｰ3 = A.工程ｺｰﾄﾞ` (A = TSJCD107) against SJC/AA/00004 (r1112 `工程ｺｰﾄﾞ5桁`, data r1113-r1124 all
+  five digits) — the list is always empty (`PSJCO308` `ﾁｪｯｸ処理設計書(GSJC308A)` `[480,29]` writes `SUBSTR(G1).工程ｺｰﾄﾞ,1,5)`).
+  `PSJCB301` `更新条件表(TXJCM006)` No.5 `[84,74]` / No.6 `[97,74]` and `PSJCO308` `更新条件表(TXJCM006)` No.5 `[144,74]` /
+  No.6 `[157,74]` pass `①.工程ｺｰﾄﾞ` to SJC/86/10 and /09 (`PSJCO306`/`PSJCO307` `[158,74]` `①.工程ｺｰﾄﾞ(先頭5桁)`).
+  `PXJCO163` `ﾁｪｯｸ処理設計書(GXJC163B)` `[493,29]` ｷｰ2 `Y.工程ｺｰﾄﾞ` on SJC/83 (r797 `工程ｺｰﾄﾞ5桁`; ※9 「取得できない場合は"0"」
+  skips the check without a word; `PXJCO161` `[1046,28]` and `PSJCO301` `[178,27]` truncate), and ※3 `[291,28]` `"ALL" or
+  Y.工程ｺｰﾄﾞ` on XJC/03/00 always ends on ALL. 中: `PSJCO404` `画面設計書(GSJC404A)` (2)社内加工対象取得 `[722,17]`-`[739,17]`
+  reads SJC/B6/00000 on a layout of its own (ﾎﾞﾃﾞｨ23 未取込実績計上日, 25 母数保持期間, 27 依頼先実績表項目; 10/11 empty in
+  02) against r1389, its own (1) `[100,19]`-`[118,19]` and `PSJCO405` `[103,17]`-`[118,17]` (母数保持期間 = ﾎﾞﾃﾞｨ23, 365 in
+  the data row for 300); `PSJCO402` `ﾁｪｯｸ処理設計書(GSJC402A)` `[77,16]` reads 単価小数桁数 from ﾎﾞﾃﾞｨ30 where 02 and
+  `PSJCO401` `[86,16]` use ﾎﾞﾃﾞｨ29; `PXJCB134` 機能定義書 `[620,28]` passes ｷｰ3 `"00"` to XJC/I4 (r1675 ｷｰ3 = 言語, data
+  r1676-r1678 all "02", no ALL row). 要確認: SJC/69 ｷｰ2 「工程ｺｰﾄﾞ(先頭5桁)」 (r727, placeholder data) passed whole by all
+  three callers (`PXJCO161` `GXJC161B` `[1325,29]`, `PXJCO163` `[534,28]`, `PXJCO904` `[497,28]`); `PSJCO307`
+  `画面設計書(GSJC307A)` `[177,28]` JOB `"XJC"` 96/00, absent from 02, where SJC/96/00 焼成単位 has the same shape and
+  `PSJCO306` `[193,28]` writes "SJC".
+- **Not S13:** a truncation where the data rows are five digits (SJA/G2/00, `PSJAO203` `[350,6]`) or the meaning gives no
+  length and the siblings agree (SJC/AJ 焼成資源工程, `PSJCO306` `[122,28]`); generic meanings (値/区分/ｺｰﾄﾞ/連番/画面ID/対象
+  ｺｰﾄﾞ — 100 name differences, none real); a stale JAGUR CSV that the data rows contradict (XJC/18 `表示順,2` vs
+  SAISEI001/再生名1); ﾕｰｻﾞｰｺｰﾄﾞ→作業者ｺｰﾄﾞ (XJC/B9, XJC/12: a writing-rules item); a meaning that names another ﾛｸﾞｲﾝ情報
+  field whose values are what the doc passes (SJC/AA/00001 事業部ｺｰﾄﾞ = SC100/SC200/SC300 = ﾛｸﾞｲﾝ情報.部門GRP values —
+  `PSJCO201` `画面設計書(GSJC201A)` `[1283,3]`, a note comparing ﾛｸﾞｲﾝ情報.部門GRP＝"SC100"; `PSJCO308` ﾁｪｯｸ `[497,29]`
+  Z.部門GRP); screen-ID literals missing from the data rows where the
+  block falls back to ALL (17); a gap in a numbered series in 02's meaning row (SJC/B6/00003 r1522 H-N empty — 02's defect,
+  not the doc's); an item name that disagrees with its ﾎﾞﾃﾞｨ while the title and use agree with 02 (`PXJCO130` `GXJC130B`
+  `[639,6]` 「最大行数」 = ﾎﾞﾃﾞｨ1 初期表示行数 — typo check); one JOB/ｷｰ1 holding two settings, once the right block is taken
+  (33; `PSJCO311` SJC/AJ/00 ｷｰ3 = 資源ｺｰﾄﾞ is right against r1336); other tables (`TXJAM008_B`, `FMPHM08_RECEIVER`).
+- Measured 2026-12-07 on the 129 PHASE1-3 books: 994 TXJAM008 queries (924 参照ｴﾝﾃｨﾃｨ, 70 更新条件表 取得条件; 47 on
+  leftover sheets and 67 without a JOB/ｷｰ1 condition left out), 967 resolved to a 02 block; ｷｰ3 passed 368 times as a
+  literal and 386 times as a variable whose meaning 02 states; 1,545 ﾎﾞﾃﾞｨ reads. 204 raw candidates (100 of them name
+  differences) gave 8 高 in 4 programs, 4 中 and 15 要確認 lines. A fresh run the same day reproduced the `PSJCB301`
+  pair and, on `PSJCO502` / `PSJCO201`, gave the SJC/52 and SJC/77 要確認 above and the XJC/H6 ALL-only case (which the
+  first draft missed); read literally, the first draft's "CSV length" made XJC/H6 a false 高 in both books.
+
 ### 8. Reporting
 
 **Every cell coordinate quoted in this file is from one dated snapshot of a live workbook and drifts
@@ -717,7 +806,8 @@ labeled as lower-confidence judgment calls rather than confirmed defects.
 
 An S-finding (step 7) carries its evidence: the unique key and the fixed columns for S2/S4/S8/S9/S12, the join label
 for S3/S9, the resolved footnote and the 07 group for S5, the condition rows (and the pair's other half) for S7, the layout's TIMESTAMP column for S10, the group row
-for S11. S1, S6 and the 先頭 sentence (S8) are one line per sheet listing every cell.
+for S11, the 02 file, sheet, row and cell of the meaning (and a data row, and the sibling lookup that truncates) for S13.
+S1, S6 and the 先頭 sentence (S8) are one line per sheet listing every cell.
 
 A 桁数 finding carries its own evidence: give both numbers and both sources (`画面桁数=30` /
 `TXJAM023 工程名 NVARCHAR2(60)`), say which way it fails (truncation on entry/display, or overflow at

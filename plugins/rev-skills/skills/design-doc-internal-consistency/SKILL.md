@@ -2,7 +2,7 @@
 name: design-doc-internal-consistency
 description: Review one program's design-doc set (機能定義書/画面設計書/ﾁｪｯｸ処理設計書/更新条件表) for internal cross-reference consistency: events vs the processing overview, response/screen-item/message IDs registered (and no other subsystem's message IDs), Ⅳ message text vs its ID, layout/Ⅴ/Ⅵ agreeing (Hidden items in Ⅵ, item order, ○/〇, yyyy/MM/dd), exclusive control, process/check order vs buttons, 区分名称 and in-text references resolving, pasted pictures and the 画面ｲﾒｰｼﾞ/《参考》画面項目遷移 sheets vs the design, copies edited on one side only, 必須/文字種 checks vs Ⅴ, sub-program/transition parameters vs the callee (including arguments the callee never uses, empty values for
 mandatory arguments, and decisions made on both sides), calls to and data shared with the XJC_ｼｽﾃﾑ共通設計書 common
-processes, per-区分 control tables vs the 更新条件表, Ⅴ's per-event value lines vs Ⅳ's events, Ⅴ list orders and enumerations vs Ⅲ, 権限ﾁｪｯｸ on DB-updating events (present, No.1), what each processing-overview step states (target rows, exclusions, error handling) vs the detailed sheets, and whether a reference's target can be computed where the reference sits (a template header keyed on file rows). Not the Ⅲ．入出力定義 check nor the self-check writing rules. Use when the user asks to レビュー/REV a 機能定義書 or 画面設計書 or whether it is internally consistent; for a full REV the entry point is `rev-program-review`.
+processes, per-区分 control tables vs the 更新条件表, Ⅴ's per-event value lines vs Ⅳ's events, Ⅴ list orders and enumerations vs Ⅲ, 権限ﾁｪｯｸ on DB-updating events (present, No.1), what each processing-overview step states (target rows, exclusions, error handling) vs the detailed sheets, whether a reference's target can be computed where the reference sits (a template header keyed on file rows), values that can be empty (optional inputs, NULL-able import columns) used in master-existence checks, comparisons and sums without saying what happens when empty, and — when the book names or plainly copies a counterpart (流用元, a sibling writing the same tables) — the counterpart's NCRN fixes, fallbacks, checks and definitions this book did not follow. Not the Ⅲ．入出力定義 check nor the self-check writing rules. Use when the user asks to レビュー/REV a 機能定義書 or 画面設計書 or whether it is internally consistent; for a full REV the entry point is `rev-program-review`.
 ---
 
 # design-doc-internal-consistency
@@ -1449,6 +1449,252 @@ and 610 更新条件表 sheets, live text). Re-derive every verdict; the cells a
     reading rule, not a scan. Validation the same day (`PSJCO404`, `PSJCO306`, `PXJCO124`, ~105 pointers) found 確定
     findings in two of the three books, all in 起動時 / ﾁｪｯｸ / ﾌｧｲﾙ出力 contexts; a fallback 「入力されていた場合のみ」
     on a key the screen lacks makes the condition **never** apply and the output unfiltered (`PSJCO404` `FSJC020` `D53`).
+
+26. **A value that can be empty, followed into the checks and conditions that use it** (my-review-skills チェック観点
+    「空白・NULL になりうる値の流れ」 / 「INSERT で区分・ﾌﾗｸﾞ項目に NULL」, ported 2026-12-07; `PSJCB301` my-review
+    No.2 / No.12). Check 17 asks whether Ⅴ's 必須 agrees with the 入力必須ﾁｪｯｸ. This asks the next question for every
+    item that *may* stay empty: does each later check, condition or calculation that reads it say what happens then?
+    **Decide "can be empty" from the book, not from the item's meaning.** Screen input: Ⅴ 必須 「-」/blank and 初期値
+    空白 / 「-」 / 「新規:空白」 (find the 必須 and 初期値 columns by their header — they sit at different columns per
+    sheet). A ComboBox can be empty when its 初期値 is 空白, or is a fetched value that may not be found (「※1.(5).初期値
+    ﾌﾗｸﾞ="1"のﾚｺｰﾄﾞの発行枚数を初期値とする。」), unless it says 「※空白なし」; any 初期値 taken from a fetch (`(1).資源ｺｰﾄﾞ`)
+    can still be empty. A Label or Hidden item takes its value from somewhere else: follow it (「読込反映時:G2.ﾃｰﾌﾟﾛｯﾄNo」)
+    — when the source is a required input or a notnull column, it cannot be empty (`PSJCO201` `GSJC201A` row 1083 ←
+    G2 row 835 必須 ○, `N74`). Batch / import / file input: a sibling row treats it as optional — a
+    conditional 入力必須ﾁｪｯｸ (「※着手作業者≠NULLの場合⏎入力必須ﾁｪｯｸ」), a guard on another check (「資源ｺｰﾄﾞが入力され
+    ている場合、」), 「X＝0または未入力」, or a branch that forces it empty (「入力体系="0" かつ 着手作業者≠NULL の場合は
+    ｴﾗｰ」). An item preceded in the same event by an unconditional 入力必須ﾁｪｯｸ cannot be empty there — skip it.
+    - **(a) A master-existence check with no guard** (「入力されている場合」, ≠NULL, 「値が入力されている場合のみ」,
+      「…がある場合」, 「未入力以外」, 「※設定されている場合」 — any wording counts). Written as is, the check looks the
+      empty value up and fails (07.共通項目取得 returns 0件 for a NULL key).
+      - **高, 確定** (batch / import only — a screen finding is at most 中/要確認) when the book shows the empty value
+        is normal for a whole class of rows and the check rejects every one of them. `PSJCB301` `ﾁｪｯｸ処理設計書(PSJCB301)`: No.13 `N28` 「資源ﾏｽﾀに存在しなければｴﾗｰ」, No.20 `N36`
+        and No.22 `N38` 「作業者ﾏｽﾀに存在しなければｴﾗｰ」 have no guard, while No.10 `N24` makes 着手作業者 NULL on every
+        入力体系="0"(完了のみ) row, 完了作業者 is required only for "0" (`N37`) and 着手作業者 only for "2" (`N35`),
+        資源ｺｰﾄﾞ only when 着手作業者≠NULL (`N27`); the same sheet guards `N30` 「資源ｺｰﾄﾞが入力されている場合、」 and
+        the import source guards all three (`PSJCO301` `ﾁｪｯｸ処理設計書(GSJC301A)` `N26` / `N36` / `N45` 「※…が入力
+        されている場合⏎ﾏｽﾀに存在しない場合ｴﾗｰ」). Every 完了のみ / 着手のみ row would end in SJC-100083.
+      - **中/要確認** on a screen sheet where, in the same area and event, another row writes what happens when this
+        item is empty (「※ﾛｯﾄ区分(1-N)が設定されている場合のみ実施する」 on another check of the same item, `PSJCO201`
+        `GSJC201A` `N153`/`N154` vs the unguarded `N142`; 「※入力されていない場合はNULLを設定」), or another optional
+        item's master-existence check writes the guard and this row does not. A guard on a 文字種ﾁｪｯｸ (「入力があった
+        場合、文字種ﾁｪｯｸ」) does not count, and a guard found only in another area of the sheet leaves the sheet as house
+        practice (below). `PXJAO701` `ﾁｪｯｸ処理設計書(GXJA701B)` `N23` 「※値が入力されている場合のみ」 (資源GRP) vs `N32` 作業場ｺｰﾄﾞ
+        and `N59` ﾒｰｶｰｺｰﾄﾞ (all (資源情報); Ⅴ `R1348` / `R1354` / `R1379` TextBox, 必須 「-」, 初期値 空白).
+        `PXJCO163` `ﾁｪｯｸ処理設計書(GXJC163B)` `N153` 「入力されている場合、工程ﾏｽﾀに存在しない場合ｴﾗｰ」 (再生先工程ｺｰﾄﾞ)
+        vs `N154` 再生ｺｰﾄﾞ (`BG154` KEY3 = [画面]再生ｺｰﾄﾞ; Ⅴ `R1093` / `R1096` both TextBox, 必須 「-」). `PSJCO304`
+        `ﾁｪｯｸ処理設計書(GSJC304B)` `N53` / `N55` 処置指示No2/3: the only guard is `BG53` / `BG55` 「※入力した処置指示Noが
+        「0000」でない場合にﾁｪｯｸを実行」, which an empty value passes (Ⅴ `R403` / `R405` 必須 「-」, 初期値 「新規:空白」),
+        while `N29` / `N32` write 「※G2)…が入力されている場合」 — ask whether empty means 「0000」.
+      - **Not a finding** on a sheet that writes no guard for any optional item — house practice, read as "skip when
+        empty" (measured 2026-12-07: 23 of 47 sheets, 68 rows). Do not list those rows. The same holds across books:
+        when the copy source and the sibling programs write the same check unguarded everywhere (保留区分(1-N) in
+        `PSJCO201` `N140`, `PSJCO203` `N36`/`N38`, `PXJCO121` `N118`, `PXJCO123` `N47`, `PXJCO129` `N73`, `PXJCO152`
+        `N140`), treat it as practice — at most one 低 line naming the family. Compare only within the same
+        area and event: a same-named item in another area (a 状態ﾘﾝｸ's ﾜｰｸﾌﾛｰID vs a G1 search item), list rows read
+        from a file (管理No(1-N)) and the common-check rows are no sibling.
+    - **(b) A comparison (＞ ＜ ≧ ≦, range) on an item a sibling row treats as empty**, with no word on the empty
+      case — 中/要確認 only when reading empty as 0 and as "no value" give different outcomes on a valid row.
+      `PSJCB301` No.31-33 `N48`-`N50` 「(ｼｰﾄ数/作業基板数/基板数)良品数 > (個数)良品数の場合ｴﾗｰ」 right after No.25-30
+      `N42`-`N47`, which spell out 「(個数)良品数＝0または未入力」: as 0, every valid ｼｰﾄ-only row fails; as NULL, the
+      check never fires (`N51`-`N53` differ the same way on rows where (ｼｰﾄ数)良品数 is empty and (個数)良品数 > 0). The
+      online source has the same rows (`PXJCO161` `GXJC161B` `N68`-`N70`
+      after `N62`-`N67`). Not findings: both readings agree; the row is guarded (「…に値が存在し」); 桁数 / 文字数 /
+      日付 / FROM-TO checks.
+    - **(c) A sum of values that can be NULL, tested against 0** (「A＋B＋C＝0の場合」, 「合計が0の時」) with no rule for
+      NULL terms (NVL / COALESCE / 「0として」): in SQL the sum is NULL and never equals 0 — 低/要確認. **Not a finding
+      when the block copies the implemented online expression**: `PSJCB301` `更新条件表(TXJCM008)` `R48` 「※①.(個数)良品数
+      +①.(個数)不良数+①.(個数)調整数＝0の場合、NULL」 copies `PXJCO161` `TXJCM008` `R340` (answered 20261112 2-8
+      「実績入力と処理内容が同じ」). Confirm the copy by finding the same expression in the source; report it only where
+      a book writes a new sum of its own, or copies an online sum into a batch whose terms the input can leave empty and
+      no answer covers it (低/要確認).
+    - **(d) A NULL-able value INSERTed into a notnull or unique-index column** — only when this book shows the source
+      empty as normal *and* nothing upstream blocks it; an import check that rejects the empty case settles it
+      (`PSJCB301` `更新条件表(TXJCD104)` `R32` 作業者ｺｰﾄﾞ ← 着手作業者 is stopped by `PSJCO301` `GSJC301A` `N35`; answered
+      20261112 5-1). Nullability seen only in two layouts (TXJCA317.作業者ｺｰﾄﾞ notnull ← TXJCM008.作業者ｺｰﾄﾞ nullable,
+      the same in 13 books) is a layout question, not a per-program finding. Measured: 4,771 notnull / unique INSERT
+      values, 0 real findings — this bullet mainly keeps such rows out.
+    - **Not this check:** Ⅴ 必須 vs 入力必須ﾁｪｯｸ (check 17); an empty value passed as a 省略時不可 argument (check
+      18(ii)); NULL written with = / <> (`xlsx-db-column-check` S1, answered 「設計書上は=NULLの記述で統一」); notnull
+      columns left unset on INSERT (C2); a NULL-able column inside a unique index (C11); ﾛｸﾞｲﾝ情報.作業者ｺｰﾄﾞ
+      (`agent-guide.md` 共通ﾕｰｻﾞｰ rule). ﾛｸﾞｲﾝ情報.事業所ｺｰﾄﾞ / 外注ｺｰﾄﾞ / 分工場ｺｰﾄﾞ / 作業場ｺｰﾄﾞ (85-127 uses each)
+      are never written as NULL anywhere — do not assume they can be.
+    Name in the finding where the book shows the value empty, the check that misses it, and the sibling that writes
+    the guard. Measured 2026-12-07 over 128 PH1-3 program books: 201 ﾁｪｯｸ処理設計書 sheets, 951 master-existence
+    checks, 160 on items that can be empty (43 guarded, 89 unguarded, 28 after an unconditional 必須). Of the 89: 21 on
+    10 sheets that guard a sibling (after reading, 3 sheets hold real 中/要確認 cases — the rest were other-area name
+    matches, guard wordings the scan missed, file list rows, ComboBoxes with an initial value), 68 on 23 sheets that
+    guard nothing (house practice) — among them the 3 `PSJCB301` batch rows (高). (b) 34 rows / 9 sheets, 2 books with
+    differing outcomes. (c) 18 更新条件表 cells and ~29 check cells, 1 with COALESCE (`PSJCO403` `GSJC403A` `BC452`),
+    nearly all copies of `PXJCO161`. This is a reading rule; the scan only sized it. A fresh run the same day
+    reproduced the `PSJCB301` rows and, on two books not used above, gave `PSJCO201` `GSJC201A` `N142` (中/要確認) and
+    two weaker 要確認 (`PSJCO201` `N140`, a family practice; `PSJCO502` `GSJC502B` `N30`, a ComboBox whose 初期値 is
+    fetched); the slow part is reading Ⅴ (属性 / 必須 / 初期値 / source) for each optional item.
+
+27. **The same business update in another program — the copy source (流用元) or a sibling that writes the same tables**
+    (my-review-skills 「流用元・同種機能との比較」: `PSJCB301` 2026-12-07 findings 1/3/5/10/11/14/23/27, each citing
+    「流用元 PXJCO161_実績入力」 or 「同じ実績を手入力する PXJCO161」; ported 2026-12-07). Checks 16 and 24 compare a book
+    with itself, checks 18 and 19 with what it calls. This one compares it with a program it does not call but must
+    behave like. A designer copies a program; the source keeps getting NCRN fixes and the copy does not follow; or the
+    copy keeps one half of a pattern and drops the half that made it work. **Run it only when a counterpart is
+    identified**; most books have none.
+    - **Finding the counterpart** — walk the signals 1→4 and take the first that names one. A signal-1 mention that
+      covers one item or block (`PSJCO204` `[103,2]` is a note on one column; `PSJCO403` `[1258,55]` one block) names
+      the counterpart for that block; use it for the whole book only when signal 2 or 4 points at the same program, and
+      say which. When signal 4 passes for several programs, take the one with the most shared long texts and use the
+      others only for an event the first lacks (`PSJCO404`: `PSJCO403` 363 texts, `PSJCO405` 44).
+      1. *Written in the book* — scan for 参考 / と同じ / 同様 / 流用 / 合わせ / 準拠 / 参考元 / ｺﾋﾟｰ元 / を元に next to
+         a program ID or business name: 「PXJCO161_GXJC161BのⅢ>(2)を参考」 (`PSJCO308` `画面設計書(GSJC308A)` `[279,59]`),
+         「(PXJCO152 処置指示発行と同じ)」 (`PSJCO204` `更新条件表(TXJCM006)` `[103,2]`), 「参考元：PXJCO128_ﾛｯﾄ停止指示登録.xlsx>A画面」
+         (`PSJCO403` `画面設計書(GSJC403A)` `[1258,55]`, one block only), 「「PSJCO503_受入入力」より「受入取消」「案内書削除」
+         の機能を除いた」 (`PSJCO509` 機能定義書 `C8`), a delegation 「※PXJCO161_実績入力.xlsx【更新条件表(その他)】_Ⅱ_1)参照」
+         (`PSJCO306` `更新条件表(TXJCM006)` `R129`), margin memos 「NCRN-10305(実績入力と同じﾁｪｯｸ処理に修正)」 and
+         「NCRN-8271(実績入力に合わせた条件に修正)」 (`PXJCO163` `ﾁｪｯｸ処理設計書(GXJC163B)` `[34,108]`, `[377,107]`),
+         「NCRN-5783(取得方法をﾛｯﾄ分割に合わせて修正)」 (`SXJCB123` `更新条件表(TXJCM006)` `[11,105]`). A business name alone
+         (実績入力, ﾛｯﾄ分割) resolves through 06-01 機能一覧.
+      2. *Another program's ID left in the book*: a sheet name or header ID (`PSJCB807` sheet 表紙(PSJCB802);
+         `PSJAO501`/`PSJAO502` `更新条件表(TXJAM100)` `[4,62]` = PSJAO241; `PXJCO129` `更新条件表(TSJCA006)` `[4,62]` =
+         PXJCB101), a 更新概要 「①画面(GXJC161A),(GXJC161B)」 (`PSJCO307` `更新条件表(TXJCA318)` `P9`), 「①画面(GSJC201B)」
+         (`PXJCO125` `TSJCD101` `P9`). The leftover itself is check 16's (or the mid-copy rule's) finding; here it only
+         names the counterpart.
+      3. *The designer's own answers* in this program's earlier REV lists, when the run has them (the lists a
+         `rev-followup-check` run reads, or a folder the user names; read only): 「設計時に参考にした「PXJCO161_実績入力」と
+         同様の書き方のため対応不要とします。」 (`PSJCB301` 一覧_20261112 対応結果), 「実績入力に合わせた処理のため対応不要」
+         (`PSJCO306`).
+      4. *Similarity only*: at least 70 % of this book's 更新条件表 tables are also written by the other, and at least 20
+         long texts are shared — 20+ characters, from visible live cells (struck and gray removed) of the program sheets
+         (機能定義書 / 画面 / ﾁｪｯｸ / 更新条件表 / 帳票 / ﾌｧｲﾙ; not 表紙, 改訂履歴, 詳細設計 or scratch sheets), leaving out
+         boilerplate present in 8 or more books of the corpus. Measure containment, not
+         Jaccard: `PSJCB301` writes 9 tables and 8 of them are in `PXJCO161`, which writes 29 — Jaccard 0.2. Pairs found
+         this way: `PSJCO201`↔`PSJCO203` (17/19 tables), `PSJCO403`↔`PSJCO405` (5/5), `PSJCO503`↔`PSJCO509` (8/8),
+         `PXJCO904`↔`PXJCO161` (7/7), `PSJCO205`↔`PXJCO152` (8/10), `PSJCO501`↔`PSJCO502`, `PSJCO306`↔`PSJCO307`,
+         `PXJCO123`↔`PXJCO152`.
+      **Not counterparts:**
+      - The 表紙 line 「流用新規作成(<計画書No> 改訂履歴No.N を流用)」. About 38 books carry it, and it points at the
+        program's own JAGUR-era doc, which is outside the corpus.
+      - The same number with X↔S (`PXJAO202`/`PSJAO202`): that is the program's own old ID.
+      - A program it calls or branches on (`SXJCB122` 「ﾌﾟﾛｸﾞﾗﾑID＝PXJCO161の場合」): check 18.
+      - The program that feeds it data (`PSJCO301` → `PSJCB301`, the 取込元). Read the feeder for what the input
+        guarantees (checks 18, 25 and 26), not as a model for the update.
+      - Programs that share a table but do another update (`PSJCO602`/`PSJCO604`/`PSJCO606`).
+      - A screen ID used as a value (「"GSJA704B"」).
+      - A shared NCRN ticket alone: early PH1 tickets span up to 11 books (NCRN-636).
+      Measured 2026-12-07 over the 128 工程管理 PHASE1-3 books: signals 1-3 name a counterpart for 15 books, and signal
+      4 alone for about 21 more (hand-classified), so about 36 books (28 %) have one. The 184 REV lists under
+      01.工程管理 hold 145 distinct same-as answers (`PSJCB301`→`PXJCO161` 13, `PSJCO306`→`PXJCO161` 9,
+      `SXJCB123`→`SXJCB122` 9, `PSJCO307`→`PXJCO161` 7).
+    - **What to compare.** Compare only blocks that write the same table on the same business event, and check rows
+      whose ﾁｪｯｸ項目 (col 3) guards the same item, under event headings paired by what they write, not by name (【実行/
+      集計】↔【実行】, 取消↔削除, 一時保存↔保存). Live visible cells only — hidden rows go to the Hidden leftovers line.
+      A whole-list diff is noise: 296 of `PXJCO161`'s 364 checks have no similar check in `PSJCB301`, because they
+      cover dialogs, 排他, 積層 and 分割, which the batch does not have.
+      **Before comparing a block, read its items against the table layout.** A block that writes columns the layout
+      lacks, or misses its notnull columns, is C1/C2's finding — report it there (the counterpart's block may be cited
+      as the right form) and skip it here. In a book still mid-copy (check 24's mid-copy rule), compare only the sheets
+      rewritten under this program's own IDs; sheets still carrying the source's IDs are check 16 / naming leftovers.
+      On `PSJCO404` (2026-12-07) both shared tables' blocks were off the layout (TSJCD400 「社内加工明細ﾃﾞｰﾀ(IS)」,
+      TSJCD401 「社内加工予定金額ﾃﾞｰﾀ(IS)」) and nearly every raw difference was that. For each pair of blocks, look
+      for:
+      (a) **A counterpart fix this book did not follow.** An NCRN memo — or a dated change memo whose struck old value
+          is what this book still writes — on a counterpart row whose item this book still writes the old way:
+          - `PSJCO509` `更新条件表(TSJCA006)` `R34` 「送付元作業場ｺｰﾄﾞ」 / `R35` 「送付先作業場ｺｰﾄﾞ」 vs `PSJCO503` `R34`
+            「作業場ｺｰﾄﾞ」 / `R35` 「次作業場ｺｰﾄﾞ」 (`DA34` 「2026/5/27 ｺﾍﾞﾙｺKK 変更：NCRN-6861」; ③ = 移動ﾛｯﾄ in both).
+          - `PSJCB301` `更新条件表(TXJCM008)` `P89` 「④」 vs `PXJCO161` `P98` 「①」 (digest 「④①」, NCRN-8392).
+          - `PSJCB301` `更新条件表(TXJCM006)` `BV84`/`BV97` 「①.工程ｺｰﾄﾞ」 vs `PXJCO161` `BE198`/`BE211` 「①.工程ｺｰﾄﾞの
+            先頭5桁 or ①.G4).連結完了工程の先頭5桁」 (NCRN-7851) — the key length itself is `xlsx-db-column-check` S13's
+            finding (高 there); cite the counterpart in that line and do not report it twice.
+          - `PSJCO204` `更新条件表(TXJCM006)` `[96,16]`/`[96,18]` 未作業ﾌﾗｸﾞ 「-」 on INSERT vs `PXJCO152` `[96,36]`
+            「"0"(通常)」 (`[96,107]` NCRN-8539); `PSJCO204` `画面設計書(GSJC204A)` `[849]` 処置指示No 必須 「-」 and no
+            入力必須/文字種ﾁｪｯｸ vs `PXJCO152` `[644]` 必須 ○ and `ﾁｪｯｸ処理設計書(GXJC152A)` `[77]`/`[78]` (NCRN-9370).
+          To find candidates, list the counterpart's NCRN tickets in the margin memos (col ≥ 100) of its 更新条件表 sheets
+          for tables this book also writes and of its 画面 / ﾁｪｯｸ sheets for the paired screen, keep those that never
+          appear in this book, then read each one. For 509↔503 that gave 3 tickets, 1 of them real. Against `PXJCO161` it
+          gave 33 tickets, almost all for features the other book lacks.
+      (b) **A value source, literal or fallback on one side only**, for the same item from the same source (③ vs a
+          literal, ③ vs 「-」 count too: `PSJCO204` `TXJCM006` `[68,18]`/`[69,18]` 「"0"(未発行)」 and `[72,18]` 「-」 where
+          `PXJCO152` writes ③ — a new lot may differ on purpose, so 要確認). When the two blocks read different inputs
+          (different import files), compare only items both inputs carry. 「※④に存在しない場合、
+          ⑤.標準工程種別」 is written in `PXJCO161` `更新条件表(TXJCM008)` `R74` and `更新条件表(TXJCA317)` `R199`/`R332`,
+          and in `PXJCO904` `更新条件表(TXJCA317)` `R67` (NCRN-9216). It is missing from `PSJCB301` `TXJCA317` `R66`
+          「工程種別」 (taken from ④), and from `PXJCO163` `TXJCM008` `R65` and `TXJCA317` `R67`.
+      (c) **A check only the counterpart has**, on the same item and event, when the data it guards also reaches this
+          book. `PSJCB301` checks the 管理No with `N12`/`N13` only. `PXJCO161` `ﾁｪｯｸ処理設計書(GXJC161A)` also has No.17
+          `N32` 「有効ﾌﾗｸﾞ(廃棄)＝"1"の場合、ﾜｰﾆﾝｸﾞ」 (XJC-000004) and No.26 `N41` 「ﾛｯﾄ停止の対象の場合はｴﾗｰ」. Ask
+          rather than call the check missing — online: whether to add it; batch: error, or import silently (a dropped
+          ﾜｰﾆﾝｸﾞ still needs a decision). Not when this book covers the same condition another way: Ⅴ 入力可文字種
+          「数値(整数)正数」 with its 文字種ﾁｪｯｸ in place of a ﾏｲﾅｽ値ﾁｪｯｸ (`PSJCO404` `GSJC404B` `[168,30]` / ﾁｪｯｸ `[12]`), a
+          combined check, a delegated sheet.
+      (d) **An acquisition kept after its users were dropped** — only when the acquisition sits in a compared block or
+          in the paired screen's Ⅲ / Ⅱ. `PSJCB301` Ⅱ(4) `D155` 「③資源GRPﾏｽﾀ取得」 and `PXJCO163`
+          `GXJC163B` `D433` (NCRN-8271 「実績入力に合わせた」) fetch what `PXJCO161` No.60/61 (`N80`/`N81`, SJC-000135/136
+          積層機) use, and neither book has those checks.
+      (e) **A definition used but not written.** The term comes from the counterpart, but its definition was not
+          copied. `PSJCB301` `更新条件表(その他)` `Y31` 「①.工程ｺｰﾄﾞの次工程」, `AK39` and `AK16` use it; `PXJCO161` defines it
+          in `E40` ※1 (「実績入力有無＝"1"、工程種別≠"5"を対象とする。」), ※3-※5 and `D106` 「②工程ﾘｽﾄ(工程順)の取得」.
+      (f) **A condition the counterpart writes as 更新条件, kept here only as a note.** `PSJCB301` `更新条件表(TSJCA006)`
+          `P12` says 「実績取込対象となった作業実績ﾃﾞｰﾀが存在する場合に更新する。」 and leaves 「※1.…移動ﾛｯﾄを更新した
+          場合のみ…」 to the note `B103`. `PXJCO161` `P12` writes 「…移動ﾛｯﾄの更新を行った場合(※1)、INSERTを行う。」.
+      (g) **View vs table.** The counterpart reads `VXJCM004_31:ｵｰﾀﾞｰ工程読込ﾋﾞｭｰ` with the pair 「(ｵｰﾀﾞｰ工程読込ﾋﾞｭｰ.管理No
+          = ①.G1).管理No OR … = NULL)」 (`PXJCO161` `TXJCA317` `BF176`/`BF177`; NCRN-7912 「JAGURと同じくｵｰﾀﾞｰ工程読込ﾋﾞｭｰ
+          を参照するよう修正」). This book reads `TXJCM004`, or reads the view without the pair: `PSJCB301` 機能定義書
+          `N115`/`O268`; `PXJCO163` `TXJCM008` `BP8` reads TXJCM004, while its own `TXJCA317` `BP22` reads VXJCM004_31
+          with no 管理No condition (the other five books that read the view all write the pair).
+      (h) **Same table and event, another operation** (DELETE here, UPDATE there): quote the counterpart's stated reason
+          (`PSJCO403` `TSJCD400` `[404,16]` 「※削除とあるが、ﾚｺｰﾄﾞ削除では無く「良品数を使用済(削除する)」の意味。」 vs
+          `PSJCO404` `[136]` DELETE) — 要確認, 中.
+      A block only the counterpart has is not this check's (check 1 / 24, or `design-doc-io-table-check`).
+    - **Report** one line per difference type per 更新条件表 block, or per paired event heading for checks, as 要確認,
+      中 by default. Name both cells:
+      「本書 <sheet> <cell>「…」／<counterpart ID>_<名称> <sheet> <cell>「…」(NCRN-n)」, and say which signal identified
+      the counterpart. Raise to 高/確定 only when a shared definition proves this book's version cannot work. When
+      another check reports the same cells under its own rules — S13 for a 共通ｺｰﾄﾞ key, `xlsx-db-column-check` S8 for
+      a 1件 fetch the key does not fix, check 26 for a missing guard on an optional value, C1/C2 for columns off the
+      layout, C4 for 共通項目, C10 for an unstated DELETE→INSERT, check 23 for 権限 rows — report it there with the
+      counterpart as supporting evidence, not again here. Defer only after confirming that check fires: check 17 is
+      silent when Ⅴ and the checks agree on "not required", and check 26 skips sheets that guard nothing, so a
+      counterpart's added 入力必須ﾁｪｯｸ (`PSJCO204` 処置指示No) stays here. The suggested fix is the counterpart's text,
+      or a note that this book differs on purpose.
+    - **Not findings:**
+      - A difference this book explains. Ⅰ may say what was removed (`PSJCO509` `C8`: the 受入取消 / 案内書削除 blocks,
+        NCRN-10342 in 503 and NCRN-10343 in 509 on the same day). A check may be delegated to the counterpart's sheet
+        (`GSJC509B` `N15` 「《受入入力共通ﾁｪｯｸ実施》 ﾁｪｯｸ処理設計書(GSJC503A)_共通.Ⅰ.【管理No】 参照」 covers XJC-000007,
+        XJC-100031 and XJC-100037).
+      - Batch vs online wording: ﾀﾞｲｱﾛｸﾞ; 排他ﾁｪｯｸ (designers answered 「ﾊﾞｯﾁでは排他ﾁｪｯｸ不要」); 画面ID vs ﾊﾞｯﾁID; ②ﾕｰｻﾞｰID
+        vs ①作業者ｺｰﾄﾞ (a design-doc-writing-rules item); 「G1).」 prefixes; 画面名 items. Also screen-input
+        normalization when this book reads a DB column (「※未入力の場合、NULLを設定」, NCRN-8021, `PXJCO161` `TXJCA205`
+        `R35`).
+      - Counterpart features this book does not have: 分割入力, 積層 and 工程連結 (NCRN-9791 and NCRN-10382 in
+        `PXJCO161`); ﾛｯﾄ固定区分 in a book that does not update it (`PXJCO163` `TXJCM006` `R90` 「-」, so NCRN-7851 does
+        not apply).
+      - The same item read from a different, valid source: `PSJCB301` `TXJCA317` `R42` 「①:工程GRP」 comes from the
+        import row, while `PXJCO161` uses ⑥ with a fallback.
+      - A point the designer already answered with 「実績入力と同じ…対応不要」, unless the counterpart has changed since.
+        Then the change is the finding: `PSJCO307` 20261203 「実績入力側で修正が入った場合に反映を行う」 invites exactly
+        that.
+      - A defect in the counterpart itself, for example `PSJCO503` `TSJCA006` `R29` 「※GSJC503A_送品案内入力画面の画面名」
+        (509's `R29` names its own screen correctly). It is not this book's finding; mention it once in the summary.
+      - In-book copies (check 16), Ⅳ vs details (check 24), calls and parameters (check 18), XJC_ common processes
+        (check 19).
+    - **Budget:**
+      - Use one counterpart per block, the one with the strongest signal. When it has no block for the event (as with
+        `PSJCB301`'s 着手 block), use the sibling the signals name for that event (`PXJCO904` 着手入力).
+      - Compare at most the five shared tables with the most shared items, plus the checks under the shared item
+        headings.
+      - Stop after 10 reported differences and say the comparison was partial.
+      - Do not open a counterpart named only by signal 4 unless both thresholds hold.
+    Validation on three pairs, 2026-12-07:
+    - `PSJCB301`↔`PXJCO161` reproduced all eight reference findings (27 through `PXJCO161` `R199`/`R332` and
+      `PXJCO904` `R67`).
+    - `PSJCO509`↔`PSJCO503` gave one new defect (NCRN-6861) once the exclusions removed the intended 受入取消
+      differences.
+    - `PXJCO163`↔`PXJCO161` gave three: the 工程種別 fallback, TXJCM004 vs the view, and ③資源GRPﾏｽﾀ without the
+      積層機 checks.
+    The raw sheet diff flagged 13, 19 and 0 fallback asymmetries for the three pairs, of which 1, 2 and 0 were real.
+    The diff lists candidates; reading decides. A fresh run on two more books the same day (counterparts found by
+    the run itself): `PSJCO204`↔`PXJCO152` (signal 1, confirmed by signal 4) gave 5 questions — 未作業ﾌﾗｸﾞ (NCRN-8539),
+    処置指示No 必須 (NCRN-9370), ③ vs literals on the new lot, ﾛｯﾄ停止 / 未作業ﾌﾗｸﾞ ﾜｰﾆﾝｸﾞ on the 統合元 管理No, and
+    処置指示ﾗﾝｸ (低) — with about 15 differences rightly dropped; `PSJCO404`↔`PSJCO403` gave 1 (出荷数 checks), the rest
+    going to C1/C2/C4/C10, check 16 and check 23 as above.
 
 **Hidden leftovers.** This check also writes the one 【非表示】 要確認 line for every leftover/withdrawn hidden sheet
 other than 更新条件表 / 帳票設計書 / ﾌｧｲﾙ仕様書 (画面設計書, ﾁｪｯｸ処理設計書, 機能定義書, 画面ｲﾒｰｼﾞ, scratch copies — the
