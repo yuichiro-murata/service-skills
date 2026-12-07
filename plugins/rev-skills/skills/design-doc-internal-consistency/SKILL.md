@@ -1,6 +1,6 @@
 ---
 name: design-doc-internal-consistency
-description: Review one program's design-doc set (機能定義書/画面設計書/ﾁｪｯｸ処理設計書/更新条件表) for internal cross-reference consistency: events vs the processing overview, response/screen-item/message IDs registered (and no other subsystem's message IDs), Ⅳ message text vs its ID, layout/Ⅴ/Ⅵ agreeing (Hidden items in Ⅵ, item order, ○/〇, yyyy/MM/dd), exclusive control, process/check order vs buttons, 区分名称 and in-text references resolving, pasted pictures and the 画面ｲﾒｰｼﾞ/《参考》画面項目遷移 sheets vs the design, copies edited on one side only, 必須/文字種 checks vs Ⅴ, sub-program/transition parameters vs the callee (including arguments the callee never uses, empty values for
+description: Review one program's design-doc set (機能定義書/画面設計書/ﾁｪｯｸ処理設計書/更新条件表) for internal cross-reference consistency: events vs the processing overview, response/screen-item/message IDs registered (and no other subsystem's message IDs), Ⅳ message text vs its ID, layout/Ⅴ/Ⅵ agreeing (Hidden items in Ⅵ, item order, ○/〇, yyyy/MM/dd), exclusive control, process/check order vs buttons, 区分名称 and in-text references resolving, pasted pictures and the 画面ｲﾒｰｼﾞ sheets vs the design, copies edited on one side only, 必須/文字種 checks vs Ⅴ, sub-program/transition parameters vs the callee (including arguments the callee never uses, empty values for
 mandatory arguments, and decisions made on both sides), calls to and data shared with the XJC_ｼｽﾃﾑ共通設計書 common
 processes, per-区分 control tables vs the 更新条件表, Ⅴ's per-event value lines vs Ⅳ's events, Ⅴ list orders and enumerations vs Ⅲ, 権限ﾁｪｯｸ on DB-updating events (present, No.1), what each processing-overview step states (target rows, exclusions, error handling) vs the detailed sheets, whether a reference's target can be computed where the reference sits (a template header keyed on file rows), values that can be empty (optional inputs, NULL-able import columns) used in master-existence checks, comparisons and sums without saying what happens when empty, and — when the book names or plainly copies a counterpart (流用元, a sibling writing the same tables) — the counterpart's NCRN fixes, fallbacks, checks and definitions this book did not follow. Not the Ⅲ．入出力定義 check nor the self-check writing rules. Use when the user asks to レビュー/REV a 機能定義書 or 画面設計書 or whether it is internally consistent; for a full REV the entry point is `rev-program-review`.
 ---
@@ -677,8 +677,9 @@ every verdict; counts and examples are one snapshot.
       choose: read all, or skip b. (`PXJCO152`: 4 pictures, 2,640 against a 26,970 threshold.) Text you cannot read in a picture is 未確認, not a finding. Cite a picture by sheet and
       anchor cell (`ﾁｪｯｸ処理設計書(GXJC152A) 画像 [471,4]`).
 
-Checks 14 and 15 come from my-review-skills' 「画面ｲﾒｰｼﾞ」/「《参考》画面項目遷移」 sections and the
-designers' answers behind them; adopted 2026-10-16, when the shared dump started to include these sheets.
+Check 14 comes from my-review-skills' 「画面ｲﾒｰｼﾞ」 section and the designers' answers behind it; adopted
+2026-10-16, when the shared dump started to include these sheets. (Check 15, retired 2026-12-07, read the
+`《参考》画面項目遷移*` sheets; sheets whose name contains 参考 are now out of scope — see 15.)
 
 14. **画面ｲﾒｰｼﾞ sheets ↔ 画面設計書.** A `*画面ｲﾒｰｼﾞ*` sheet is the screen drawn in cells — labels, `XXXXX`
     placeholders, `*` on required items, coloured fields — and the 画面設計書's Ⅰ．画面ﾚｲｱｳﾄ picture is pasted
@@ -773,41 +774,11 @@ designers' answers behind them; adopted 2026-10-16, when the shared dump started
     one sheet, three 14b 区分 mismatches, two 14d `*`/必須 mismatches).
     Cite cells as `画面ｲﾒｰｼﾞﾛｯﾄ停止登録 [22,31]`, and say which 画面設計書 item it was compared with.
 
-15. **《参考》画面項目遷移 sheets ↔ 画面設計書.** A `《参考》画面項目遷移*` sheet lays the screen out once per
-    operation step (■画面起動 → ■○○入力 → ■実行ﾎﾞﾀﾝ押下 …) with the values each step shows (`PXJCO124`
-    has two: `《参考》画面項目遷移` and `…(全層)` — the latter is the G1 全層ﾁｪｯｸ ON state, compared with
-    Ⅴ's G5 and its 全層 conditions). It is reference material, so every finding is **要確認**, with a weight
-    as in 14 (要確認・中 / 要確認・低); name both sides — either may be the stale one. Its wording is
-    proofread by `design-doc-typo-check` as usual.
-    - **Reading the steps.** A `…表示` step is the state just after the preceding input's ﾛｽﾄﾌｫｰｶｽ; a
-      `…編集` step is after the user overwrote inputs (a changed TextBox/ComboBox there is normal; a
-      changed Label must follow Ⅴ's formula); `■○○ﾎﾞﾀﾝ押下` / `…(実行後)` changes only what Ⅳ says that
-      event sets or clears, plus Ⅴ's `実行時:` values (split and match those lines with check 21's rules).
-    - **a. X count — 要確認・低** — as 14a, against Ⅴ's 桁数 (`PXJCO124`: 作業者ｺｰﾄﾞ `XXXXXXXXX1XX` = 12
-      against Ⅴ G1 No.4 `[906,24]` 桁数 10). An item whose Ⅴ 桁数 is `-` (Labels) is compared only when the
-      run has the table layout's 桁数; otherwise skip it.
-    - **b. Example values — 要確認・中** — a code drawn with a name must match Ⅴ and `09.区分名称_step2`
-      (`PXJCO124` `…(全層)` `[324,114]` 「1:シート」, while 数量単位 is 0=ｼｰﾄ, 1=基板); the same code carries the
-      same name within a step and across steps (one 工程ｺｰﾄﾞ drawn 「ＩＰＡ－Ａ」 in one step and
-      「1次ｼﾝﾀｰ(850℃ Dry)」 in another); and a lot/layer's fixed attributes (品目ｺｰﾄﾞ, KC品名) stay the same.
-    - **c. Edit format — 要確認・低** — as 14c (full-width `シート` vs `ｼｰﾄ`, separators).
-    - **d. Each step vs Ⅴ's 初期値・説明 — 要確認・中** — ■画面起動 shows Ⅴ's 初期値 (ﾛｸﾞｲﾝ情報.○○ …): an item
-      whose 初期値 is not blank drawn blank there is 要確認・低. A step after an input shows what Ⅴ says that
-      event sets (`PXJCO124` 管理No ﾛｽﾄﾌｫｰｶｽ: Ⅴ G4 No.36/37 set 振向先数 = 振向元数 and 残数 = 0, but `[446,53]`
-      shows 3,000 / 2,000). A radio/ComboBox default that depends on data (「(7).初期値の値により」) is not a
-      finding while the drawn value is one it can take; differing only from the fallback is 要確認・低.
-    - **e. Values across steps — 要確認・中** — an item the step did not touch keeps its value (`PXJCO124`
-      after 実行: 振向先処置指示No 0000 → 0002, 仕掛工程ｺｰﾄﾞ and 数量単位 changed, 処置指示ﾗﾝｸ blanked, while Ⅳ
-      `[818,20]` only sets 振向先管理No); a computed value (振向先数, 残数, 発行枚数 …) changes only on the
-      events Ⅴ's formula names.
-    - **f. `*` and headings — 要確認・中/低** — match Ⅴ and the current layout, i.e. the 画面ｲﾒｰｼﾞ sheet's
-      cells and Ⅴ's item order (Ⅰ is a picture). A step still carrying an old layout's heading row is 中
-      — say whether the data under it is drawn in the new columns (`PXJCO124` `[230,*]`, `[383,*]`: headings
-      `…KC品名|取引先名|仕掛工程ｺｰﾄﾞ…` over data laid out as `…層No|KC品名|品目ｺｰﾄﾞ…`). `*` on a Label is 低;
-      when the same `*` comes from the 画面ｲﾒｰｼﾞ sheet, report both cells in one line with check 14d.
-    - **g. Leftovers — 低** — a block away from every step that relates to nothing (a column of serial
-      numbers only: `PXJCO124` `[845,3]`-`[883,3]`) (self-check call-out 機能定義書 列57/行53).
-    Validated 2026-10-16 on `PXJCO124` (12 findings, none withdrawn on re-reading the cells).
+15. **Retired (2026-12-07): sheets whose name contains 参考 are out of scope.** This check compared the
+    `《参考》画面項目遷移*` sheets (one layout per operation step) with Ⅴ/Ⅳ. my-review-skills, which the user
+    chose to follow, puts a whole sheet whose name contains 参考 out of scope (チェック観点 「対象外のシート・範囲」,
+    20261019 ユーザー指示 PSJCB315), so no check reads them: not this one, not the typo check, not the machine
+    scans. Do not report anything from such a sheet; the number 15 is kept so the other numbers stay stable.
 
 16. **Asymmetric edits — one copy changed, the other left behind; deleted things still used** (my-review-skills
     「同じ処理を複製した箇所…片方だけ直っていないか」 and 「削除した引数・項目・取得処理を、後ろの記載がまだ使っていないか」,
@@ -1276,8 +1247,7 @@ and 610 更新条件表 sheets, live text). Re-derive every verdict; the cells a
       `[896,43]`-`[904,43]` 一覧検索時 vs ﾛｽﾄﾌｫｰｶｽ時), is the normal split. The reverse scan (Ⅳ sets X → Ⅴ X) resolves only a
       third of its targets by regex, so it is not run mechanically.
     Check 1 asks whether each 起動時/ﾎﾞﾀﾝ押下 event has a 処理概要 step and check 6 compares the Ⅳ/Ⅴ item order; this check
-    is the only one that reads Ⅴ's event lines against Ⅳ. Check 15 reads the same `実行時:` lines for the 《参考》 sheets —
-    parse them with this check's rules.
+    is the only one that reads Ⅴ's event lines against Ⅳ.
 
 22. **Ⅴ list order and enumerations ↔ Ⅲ** (my-review-skills チェック観点 2026-11-04; 回答 20261023 PSJCO304 No.61・81,
     課題193-965・971; adopted 2026-11-11). Measured 2026-11-11 over the 画面設計書 of the 工程管理 books (482 Ⅴ ComboBox,

@@ -2,7 +2,7 @@
 
 Reads the .xlsx as a zip only (no openpyxl load — that takes 10+ minutes on a merge-heavy workbook such
 as PSJAO401; never saves anything). For every picture anchored on a visible sheet (skips 詳細設計* /
-*画面ｲﾒｰｼﾞ* sheets, and hidden sheets unless --hidden) writes into OUT_DIR:
+*画面ｲﾒｰｼﾞ* sheets, sheets whose name contains 参考, and hidden sheets unless --hidden) writes into OUT_DIR:
   <sheet>_r<row>c<col>_<media>.png   the picture (EMF/WMF rendered with Pillow; needs Windows GDI)
   index.tsv     sheet, kind, from [r,c], to [r,c], media, format, px WxH, png, est_tokens, note, covered
   covered.txt   "<sheet> [r,c] <live text>  (under <png>)" for every live cell lying under a picture
@@ -104,7 +104,7 @@ def main():
     for t in re.findall(r"<sheet\b[^>]*>", wbx):
         name = html.unescape(re.search(r'name="([^"]+)"', t).group(1))
         if re.search(r'state="(hidden|veryHidden)"', t) and not a.hidden: continue
-        if name.startswith("詳細設計") or "画面ｲﾒｰｼﾞ" in name: continue
+        if name.startswith("詳細設計") or "画面ｲﾒｰｼﾞ" in name or "参考" in name: continue
         if a.sheets and not re.search(a.sheets, name): continue
         sheet_part = wrels.get(re.search(r'r:id="([^"]+)"', t).group(1))
         if not sheet_part or sheet_part not in z.namelist(): continue

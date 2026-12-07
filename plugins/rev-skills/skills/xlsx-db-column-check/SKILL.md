@@ -1,6 +1,6 @@
 ---
 name: xlsx-db-column-check
-description: Check whether a design doc (機能定義書/画面設計書/更新条件表) references DB columns that do not exist in the table's ﾃｰﾌﾞﾙﾚｲｱｳﾄ, and whether each screen item's 桁数 matches the column's length (e.g. a 工程名 TextBox of 30 against NVARCHAR2(60)). For 検索条件保存ﾏｽﾀ (TXJAM100) it also flags a saved master-derived name shown as a Label (only the code should be stored) and a typed search condition that is not saved (self-check No.47). It also reads each 参照ｴﾝﾃｨﾃｨ block as SQL (step 7): NULL compared with =/<>, COUNT counting the wrong unit, a LEFT-joined column in WHERE, existence checks not narrowed to the business unit, one =/<> against a multi-valued 移動ﾛｯﾄ状態 group, 共通ｺｰﾄﾞﾏｽﾀ read without excluding the $$ row, a written 停止日時 condition with the wrong direction or a broken pair, 取得件数 1件 not guaranteed by the key, existence checks as INNER JOIN, TIMESTAMP ranges without 00:00:00/23:59:59, GROUP BY vs 取得項目, ｿｰﾄ順 that leaves the order non-unique, and 共通ｺｰﾄﾞﾏｽﾀ keys/ﾎﾞﾃﾞｨ that disagree with 02.共通ｺｰﾄﾞﾏｽﾀ設定値 (a 6-digit 工程ｺｰﾄﾞ passed to a key defined as 工程ｺｰﾄﾞ5桁, a ﾎﾞﾃﾞｨ read off its number) (S13). Distinct from design-doc-io-table-check, which asks whether a table is declared at all. Use when the user asks to verify a program's design doc against the DB design files, e.g. 「使っているカラムがDB設計書に存在するか確認して」「存在しないカラムを使っていたら教えて」. For a full REV without named checks the entry point is `rev-program-review`; run this standalone only when selected there or asked for by name.
+description: Check whether a design doc (機能定義書/画面設計書/更新条件表) references DB columns that do not exist in the table's ﾃｰﾌﾞﾙﾚｲｱｳﾄ, and whether each screen item's 桁数 matches the column's length (e.g. a 工程名 TextBox of 30 against NVARCHAR2(60)). For 検索条件保存ﾏｽﾀ (TXJAM100) it also flags a saved master-derived name shown as a Label (only the code should be stored) and a typed search condition that is not saved (self-check No.47). It also reads each 参照ｴﾝﾃｨﾃｨ block as SQL (step 7): NULL compared with =/<>, COUNT counting the wrong unit, a LEFT-joined column in WHERE, existence checks not narrowed to the business unit, one =/<> against a multi-valued 移動ﾛｯﾄ状態 group, 共通ｺｰﾄﾞﾏｽﾀ read without excluding the $$ row, a written 停止日時 condition with the wrong direction or a broken pair, 取得件数 1件 not guaranteed by the key, existence checks as INNER JOIN, TIMESTAMP ranges without 00:00:00/23:59:59, GROUP BY vs 取得項目, ｿｰﾄ順 that leaves the order non-unique, and 共通ｺｰﾄﾞﾏｽﾀ keys/ﾎﾞﾃﾞｨ that disagree with 02.共通ｺｰﾄﾞﾏｽﾀ設定値 (a 6-digit 工程ｺｰﾄﾞ passed to a key defined as 工程ｺｰﾄﾞ5桁, a ﾎﾞﾃﾞｨ read off its number) (S13); and it compares SQL a developer wrote in BA-CZ of a 機能定義書/画面設計書 with the block beside it (conditions, joins, items, sort on one side only) (S14). Distinct from design-doc-io-table-check, which asks whether a table is declared at all. Use when the user asks to verify a program's design doc against the DB design files, e.g. 「使っているカラムがDB設計書に存在するか確認して」「存在しないカラムを使っていたら教えて」. For a full REV without named checks the entry point is `rev-program-review`; run this standalone only when selected there or asked for by name.
 ---
 
 # xlsx-db-column-check
@@ -116,8 +116,9 @@ the subquery's table for that cell only.
 
 **Four more reference shapes** (`PSJCO403` `画面設計書(GSJC403A)`, 2026-10-06):
 - **Colon instead of dot** — `[867,19]=G:依頼先事業所ｺｰﾄﾞ`. Treat `<alias>:<x>` as `<alias>.<x>` and note the
-  notation once at 低. When `<x>` is not a column of a table alias, check the block's col-54 SQL first: there
-  `G:依頼先事業所ｺｰﾄﾞ` is `A6S.JIGYOSHO_CD IRAISAKI_JIGYOSHO_CD` (column AS label) — 低 notation, not a miss.
+  notation once at 低. When `<x>` is not a column of a table alias, check the developer SQL beside the block (BA-CZ,
+  S14) first: there (2026-10-06) `G:依頼先事業所ｺｰﾄﾞ` was `A6S.JIGYOSHO_CD IRAISAKI_JIGYOSHO_CD` (column AS label) — 低
+  notation, not a miss.
 - **Physical name** — `[118,19]=A.KEY3` (A=TXJAM008, whose layout has `[21,3]=ｷｰ3` / `[21,12]=KEY3`).
   Match against the layout's 項目ID (`[r,12]`) as well as 項目名 before calling a column missing.
 - **Concatenation** — `[360,8]=A.依頼先事業所ｺｰﾄﾞ||A.依頼先加工部門ｺｰﾄﾞ`. Split on `||` and check each part;
@@ -129,7 +130,7 @@ the subquery's table for that cell only.
 
 **Check both sides of 検索条件/結合条件 rows.** The right-hand side (col 30; col 28 on ﾁｪｯｸ処理設計書) names a column of the joined or
 outer alias and is checked the same way. When it exists but is the wrong column, compare it with the
-block's own 取得項目 and col-54 SQL: `PSJCO403` `[797,30]=D.数量入力ｺｰﾄﾞ` joins `F.加工部門ｺｰﾄﾞ` to D (TXJCD407)'s
+block's own 取得項目 and the developer SQL beside it (BA-CZ): `PSJCO403` (2026-10-06) `[797,30]=D.数量入力ｺｰﾄﾞ` joins `F.加工部門ｺｰﾄﾞ` to D (TXJCD407)'s
 quantity-code column, while 取得項目 uses `(文字)入力値` and the SQL `KAKOBUMON_CD = D7S.CHR_INPUT` — the same
 slip repeats at `[802,30]`, `[823,30]`, `[841,30]`, `[937,30]`, `[942,30]`. Report it as a suspicious
 cross-reference (中).
@@ -186,8 +187,8 @@ unchecked and say so — never against a guessed table.
    `TSJCD401_社内加工予定金額ﾃﾞｰﾀ(IS).xlsx` (`F6`=`社内加工予定金額ﾃﾞｰﾀ(IS)`, 17 columns, 稼働日/月産予定金額…);
    `06-06_DB一覧_工程管理` `DB一覧` row 255 says `社内加工(予定金額)`, so the first is the file. When
    neither or both match, check against neither and report it as unresolved.
-   **A developer schema prefix is not part of the ID**: col-54 SQL samples carry `HAYA_TSJCD403`,
-   `HAYA_TSJCM410` (`PSJCO403` `画面設計書(GSJC403A)` `[295,54]`, `[324,54]`). Strip a leading `<NAME>_` when
+   **A developer schema prefix is not part of the ID**: the developer SQL in BA-CZ carries `HAYA_TSJCD403`,
+   `HAYA_TSJCM410` (`PSJCO403` `画面設計書(GSJC403A)` `[299,55]`, `[421,55]`, 2026-12-07). Strip a leading `<NAME>_` when
    what remains is a table ID, then match exactly; mention the prefix once (低). This is a prefix rule
    only — `TXJCM003_B`/`TXJAM008_IN` suffixes stay different tables.
 3. If the same ID exists under more than one phase folder, resolve by **PH3 > PH2 > top-level** —
@@ -448,12 +449,13 @@ no 更新条件表 sheet at all), there is nothing to run 6/6b against: say in o
 checks could not run and why, mark it 要確認, and leave the missing-sheet finding itself to
 `design-doc-io-table-check` step 6 when it is in the run (report it here only without it).
 
-### 7. SQL semantics of the 参照ｴﾝﾃｨﾃｨ blocks (S1-S13)
+### 7. SQL semantics of the 参照ｴﾝﾃｨﾃｨ blocks (S1-S14)
 
 Steps 2-5 ask whether a column exists and fits; this step asks whether the query, read as SQL, returns
 what the block's title and its users (Ⅰ checks, Ⅴ 説明) say it does. Scope: every live 参照ｴﾝﾃｨﾃｨ block step 2
-harvests (画面設計書 Ⅲ, ﾁｪｯｸ処理設計書 Ⅱ, 帳票設計書, 機能定義書, ﾌｧｲﾙ出力仕様書, 更新条件表 side blocks). Pasted SQL
-from col 54 on is out of scope. Calibrated 2026-10-17 on the 122 工程管理 PHASE1-3 books (2,468 blocks).
+harvests (画面設計書 Ⅲ, ﾁｪｯｸ処理設計書 Ⅱ, 帳票設計書, 機能定義書, ﾌｧｲﾙ出力仕様書, 更新条件表 side blocks). SQL a developer
+wrote in BA-CZ (cols 53-104) is in scope since 2026-12-07, but is not run through S1-S13: S14 compares it with the
+block it implements. SQL right of col 104 (the revision margin) stays out. Calibrated 2026-10-17 on the 122 工程管理 PHASE1-3 books (2,468 blocks).
 Origin: my-review-skills' PXJCO124 baseline comparison (2026-10-11/12; adopted 2026-10-17) — the cells below.
 S6-S12 (adopted 2026-10-28) come from its チェック観点 SQL rules (`$$`, 停止日時, 1件, EXISTS, TIMESTAMP, GROUP BY, ｿｰﾄ一意),
 measured 2026-10-28 over the same books (3,042 blocks, 3,123 queries after the 取得件数 split). They need the layout's
@@ -495,15 +497,15 @@ and notes that the `=>` beside them is writing-rules W6e's),
 `A.管理No = NULL` (53, 7 of them in joins), and others: `PXJCO124` `GXJC124B` `[82,28]`, `PXJCO131`
 `GXJC131A` `[307,28]`-`[309,28]` (`B.事業所ｺｰﾄﾞ/外注ｺｰﾄﾞ/分工場ｺｰﾄﾞ = NULL` on LEFT-joined 作業場ﾏｽﾀ),
 `PXJCO163` `GXJC163A` `[367,6]` (join `… OR NULL = C.管理No`), `PSJAO601` `GSJA601B` `[141,24]`
-`B.受信日時 <> NULL`. Why 低: it is a house-wide convention and the developers' own col-54 SQL writes
-`IS NULL` (30, never `= NULL`), so it is read correctly today; but literal SQL returns nothing, so list
+`B.受信日時 <> NULL`. Why 低: it is a house-wide convention and the developer SQL in BA-CZ writes
+`IS NULL` (10, in `PSJCO403`/`PSJCO404`, never `= NULL`; 2026-12-07), so it is read correctly today; but literal SQL returns nothing, so list
 every cell (the sheet's line names them all) with the fix. When it sits in an `OR` that keeps a LEFT JOIN
 open (`PXJCO161` `ﾁｪｯｸ処理設計書(GXJC161B)` `[364]`/`[365]` `(B.管理No = Y.管理No OR B.管理No = NULL)`),
 say in the same line that read literally the branch is dead and the outer join becomes inner (S3). The same holds
 for an `OR` in WHERE: `(A.管理No = Y.管理No OR A.管理No = NULL)` on VXJCM004_31 (lot row or order-common row — 6 rows on
 4 sheets of `PSJCO306`) read literally returns only the lot row and drops the order-common one; say so.
 Not S1: prose conditions (`(2).単位ｺｰﾄﾞ≠NULLの場合`, `ﾛｸﾞｲﾝ情報.作業者ｺｰﾄﾞ=NULL` — 141 sentences;
-design language for 空), and pasted SQL.
+design language for 空), and developer SQL in BA-CZ (S14 compares it with its block; its `= ''` are ※ placeholders).
 
 **S2 — COUNT counts the intended unit — 高 when confirmed, else 要確認.** For a `COUNT(<alias>.<col>)`
 without DISTINCT, take the alias table's unique key and remove every key column fixed by an `=`/`IN`
@@ -696,8 +698,8 @@ free key column: name the key column directly.
 of 検索条件 and 結合条件 without checking that the joined side is unique, so S8/S12 under-count. Re-read the block before reporting.
 
 **S13 — 共通ｺｰﾄﾞﾏｽﾀ keys and ﾎﾞﾃﾞｨ that do not match 02.共通ｺｰﾄﾞﾏｽﾀ設定値 — 高 when a key whose fixed length 02 states
-(先頭n桁 / n桁) is passed untruncated, as graded below; 中 for a ﾎﾞﾃﾞｨ read off its defined number or a variable key
-against ALL-only data rows; else 要確認.** (my-review-skills チェック観点「共通ｺｰﾄﾞﾏｽﾀのｷｰ定義」,
+(先頭n桁 / n桁) is passed untruncated, as graded below; 中 for a ﾎﾞﾃﾞｨ read off its defined number or an XJC/H6
+(保留区分) lookup that allows ALL; else 要確認.** (my-review-skills チェック観点「共通ｺｰﾄﾞﾏｽﾀのｷｰ定義」,
 `PSJCB301` my-review No.1; ported 2026-12-07.) A TXJAM008 lookup is only as good as the values it passes for ｷｰ2/ｷｰ3:
 `02.共通ｺｰﾄﾞﾏｽﾀ設定値_<WG>.xlsx` says what each key of a JOB/ｷｰ1 holds — often with a length (`工程ｺｰﾄﾞ5桁`,
 `工程ｺｰﾄﾞ(先頭5桁)`, `工程ｺｰﾄﾞ(6桁)`) — and what each ﾎﾞﾃﾞｨ holds. A 6-digit 工程ｺｰﾄﾞ against a key defined as 5 digits never
@@ -726,24 +728,45 @@ matches (`PXJCO161` fixed the same by NCRN-7851).
     TSJCD107). 02 means what it writes: SJC/AA 00004/00006/00015 are `工程ｺｰﾄﾞ5桁`, 00016 is `工程ｺｰﾄﾞ(6桁)`, 00012 plain
     `工程ｺｰﾄﾞ` (no length, nothing to check). Before grading, list the other lookups of the same JOB/ｷｰ1 (and ｷｰ2 when
     it is a literal) in the books (grep the sheet XML, `xlsx_zip.py` `iter_sheets()`) and look at the data rows;
-  - **ALL-only data rows** — a variable ｷｰ2/ｷｰ3 against data rows that hold only `ALL` for that key, with no ALL
-    fallback in the block, finds nothing every time — 中: `PSJCO502` `画面設計書(GSJC502B)` (6) `[282,28]`/`[283,28]`
-    (also (10) `[507,28]`, (12) `[676,28]`) passes 加工GRP to XJC/H6 ｷｰ2 (data r1641/r1642 ｷｰ2 = ALL), so 保留区分名 is
-    always NULL; `PSJCO201` writes the same lookup with ※ALL 再検索;
+  - **XJC/H6 保留区分** (my-review-skills チェック観点 「保留区分（共通ｺｰﾄﾞﾏｽﾀ XJC/H6）」, 回答 20261002 No.20) — ｷｰ2 is
+    製造ｵｰﾀﾞｰ.加工GRP, and a lookup that **allows ALL** is the finding, 中, whatever 02's data rows show. ALL comes in three
+    ways: a `※.該当ﾃﾞｰﾀが存在しない場合、"ALL"で再検索` footnote (`PSJCO201` `画面設計書(GSJC201A)` `[514,28]` ※`[524,4]`; 30
+    lookups), ｷｰ2 fixed to `"ALL"` (`PSJCO208` `GSJC208A` `[299,28]`, `PXJCO165` `GXJC165A` `[193,28]`; 9), or a second join on
+    `"ALL"` coalesced with the first (`PXJCO906` `GXJC906A` `[314,6]`+`[321,6]`; 2). When the 加工GRP passed is not the
+    order's — 17 of the 30 re-search lookups read it from 作業者ﾏｽﾀ joined on `Y.作業者ｺｰﾄﾞ` (`PSJCO201` `[519,6]`) — add to
+    the same line, 要確認, that the rule names 製造ｵｰﾀﾞｰ.加工GRP; a 加工GRP from another lot table (移動ﾛｯﾄ, TSJCA504
+    作業場移動履歴, TXJCV002 ﾛｯﾄﾄﾚｰｽﾄﾗﾝ) is not reported. A lookup with no ｷｰ2 condition is not reported (チェック観点
+    「対象外」, 課題165-172 対応不要: `PXJCO131` (7) `[1058]`, `PXJCO164` (10) `[513]`, `PSJCO207` (3) `[151]`). A lookup that
+    passes 加工GRP without ALL is the right form (`PSJCO502` `GSJC502B` `[282,28]`; 26 lookups in 13 programs), even though
+    02's H6 data rows hold only ALL in ｷｰ2 (r1641 GGV, r1642 TTV; meaning row r1640 ｷｰ2 = 加工GRP): that is 02 lagging —
+    one 「02 未記載」 line in the summary of every book that reads H6, never a finding against the doc. A half-struck `ALL B.加工GRP` (`PSJCO902`
+    `GSJC902B` `[95,6]`: only the opening `"` is struck) is 要確認;
+  - **ALL-only data rows elsewhere** — a variable ｷｰ2/ｷｰ3 against data rows that hold only `ALL` for that key, with no ALL
+    fallback, is 要確認 「02 と設計書のどちらを直すか確認」: 02 does not hold every value yet (回答 20261002 No.20). None
+    measured outside H6 (734 JOB/ｷｰ1 in the five 02 files; XJC/B9 ｷｰ3, r413 ALL, is read with the fallback by both
+    callers, `PXJCO161` `GXJC161A` `[449,28]`, `PSJCO308` `GSJC308A` `[230,30]`);
   - **ﾎﾞﾃﾞｨ** — every `X.ﾎﾞﾃﾞｨn` read must be a column the definition names, and the 取得項目 name should be the meaning
     at n: report when the item's meaning sits at another n, or when the meaning row and every data row leave n empty;
   - **literal keys** — a literal ｷｰ3 in no data row passes when the data rows hold `ALL` and the block carries the
     fallback (`※.該当ﾃﾞｰﾀが存在しない場合、"ALL"で再検索`); a fixed literal where the meaning is a ﾛｸﾞｲﾝ情報 value
-    (事業部ｺｰﾄﾞ written `"101"`) is reported (none measured);
+    (事業部ｺｰﾄﾞ written `"101"`) is reported (none measured); a literal ｷｰ2 that selects another setting than the one the
+    block's own items and the book's list name is 中 (`PSJCO404` `GSJC404A` (6)作業工程GRP一覧取得 `[537,30]` `"00000"`, while
+    its 取得項目 `[531,19]` `SUBSTR(KEY3,4,3)||":"||ﾎﾞﾃﾞｨ1` has 00006's shape — r1563 ｷｰ3 = 対象ｺｰﾄﾞ(3)+作業工程GRP(3) — and
+    `PSJCO403` `[765,30]` passes "00006"). Data rows under a 02 note such as 「↓全て値は暫定値」 (SJC/B6/00003 r1523) are
+    placeholders: a key missing from them is 要確認 「02 と設計書のどちらを直すか確認」;
   - **existence** — a JOB/ｷｰ1 with no row in any 02 file.
 - **Grading.** **高** when the definition states the length, the value is passed whole, and either the data rows are real
   values of that length or another lookup of the same JOB/ｷｰ1 already truncates (this caller is the outlier); say what
   follows — an INNER JOIN that returns nothing, a check skipped through 「取得できない場合"0"」, the ALL row every time.
   **中** when a ﾎﾞﾃﾞｨ read sits off its defined number and the data rows show the value elsewhere, a literal
-  contradicts uniform data rows with no fallback, or a variable key meets ALL-only data rows with no fallback. **要確認** when every caller passes the whole value and the data rows are
-  placeholders (02 or the docs may be the one to fix), when the JOB/ｷｰ1 is not in 02 (name the JOB that has the same
+  contradicts uniform data rows with no fallback, or an XJC/H6 lookup allows ALL. **要確認** when every caller passes the whole value and the data rows are
+  placeholders (02 or the docs may be the one to fix), when a variable key meets ALL-only data rows with no fallback (outside
+  XJC/H6), when the JOB/ｷｰ1 is not in 02 (name the JOB that has the same
   ｷｰ1/ｷｰ2/ｷｰ3 shape), when the read ﾎﾞﾃﾞｨ is empty in the definition and in every data row (02 may lag the doc), and when
-  the program's own 画面ID/ﾌﾟﾛｸﾞﾗﾑID is missing from the data rows with no ALL fallback (register it in 02 or add the
+  the program's own 画面ID/ﾌﾟﾛｸﾞﾗﾑID is missing from the data rows with no ALL fallback and no stated default for 0件
+  (a block whose 取得できない場合 gives the value that means "no setting" — `PXJCO122` SJC/23 処理無効ﾌﾗｸﾞ `[615,28]`,
+  「取得できない場合は"0"」 = 有効 — is designed that way and not reported; a sheet headed with another program's ID is a
+  leftover sheet, left out) (register it in 02 or add the
   fallback — `PSJCO502` `更新条件表(TSJCD504)` No.1 `[15,74]` "GSJC502B" on SJC/52, whose only data row r589 is GSJC504A:
   ③ is always 0件 and ※3 never lets TSJCD504 be inserted; `PSJCO501`/`503`/`504` share the shape), and when the
   program's own data row exists but holds a placeholder (SJC/15 r147 `(確定次第記載 ﾛｯﾄｶｰﾄﾞ発行)`: the ALL row r145 is
@@ -757,10 +780,12 @@ matches (`PXJCO161` fixed the same by NCRN-7851).
   No.6 `[157,74]` pass `①.工程ｺｰﾄﾞ` to SJC/86/10 and /09 (`PSJCO306`/`PSJCO307` `[158,74]` `①.工程ｺｰﾄﾞ(先頭5桁)`).
   `PXJCO163` `ﾁｪｯｸ処理設計書(GXJC163B)` `[493,29]` ｷｰ2 `Y.工程ｺｰﾄﾞ` on SJC/83 (r797 `工程ｺｰﾄﾞ5桁`; ※9 「取得できない場合は"0"」
   skips the check without a word; `PXJCO161` `[1046,28]` and `PSJCO301` `[178,27]` truncate), and ※3 `[291,28]` `"ALL" or
-  Y.工程ｺｰﾄﾞ` on XJC/03/00 always ends on ALL. 中: `PSJCO404` `画面設計書(GSJC404A)` (2)社内加工対象取得 `[722,17]`-`[739,17]`
-  reads SJC/B6/00000 on a layout of its own (ﾎﾞﾃﾞｨ23 未取込実績計上日, 25 母数保持期間, 27 依頼先実績表項目; 10/11 empty in
-  02) against r1389, its own (1) `[100,19]`-`[118,19]` and `PSJCO405` `[103,17]`-`[118,17]` (母数保持期間 = ﾎﾞﾃﾞｨ23, 365 in
-  the data row for 300); `PSJCO402` `ﾁｪｯｸ処理設計書(GSJC402A)` `[77,16]` reads 単価小数桁数 from ﾎﾞﾃﾞｨ30 where 02 and
+  Y.工程ｺｰﾄﾞ` on XJC/03/00 always ends on ALL. 中: `PSJCO404` `画面設計書(GSJC404A)` (1) `[117,19]` 丸め方法 = ﾎﾞﾃﾞｨ29 and
+  `[118,19]` 単価小数桁数 = ﾎﾞﾃﾞｨ30, while SJC/B6/00000 r1389 puts 単価小数桁数 at ﾎﾞﾃﾞｨ29 (col 34), leaves ﾎﾞﾃﾞｨ30 empty in the
+  meaning row and every data row and names no 丸め方法 (`PSJCO401` ﾁｪｯｸ `[86,16]`, `PSJCO403` `[140,19]`, `PSJCO405` `[118,17]`
+  read ﾎﾞﾃﾞｨ29) — a ﾎﾞﾃﾞｨ off its number takes 中 even though the ﾎﾞﾃﾞｨ read is also empty (the "empty everywhere" 要確認 is for
+  an item whose meaning 02 does not name at all; 丸め方法 is that 要確認); (the book's hidden old (2) `[720]`-`[739]` reads the
+  same block on an older layout — a 【非表示】 leftover, internal consistency's, not S13's); `PSJCO402` `ﾁｪｯｸ処理設計書(GSJC402A)` `[77,16]` reads 単価小数桁数 from ﾎﾞﾃﾞｨ30 where 02 and
   `PSJCO401` `[86,16]` use ﾎﾞﾃﾞｨ29; `PXJCB134` 機能定義書 `[620,28]` passes ｷｰ3 `"00"` to XJC/I4 (r1675 ｷｰ3 = 言語, data
   r1676-r1678 all "02", no ALL row). 要確認: SJC/69 ｷｰ2 「工程ｺｰﾄﾞ(先頭5桁)」 (r727, placeholder data) passed whole by all
   three callers (`PXJCO161` `GXJC161B` `[1325,29]`, `PXJCO163` `[534,28]`, `PXJCO904` `[497,28]`); `PSJCO307`
@@ -780,9 +805,82 @@ matches (`PXJCO161` fixed the same by NCRN-7851).
 - Measured 2026-12-07 on the 129 PHASE1-3 books: 994 TXJAM008 queries (924 参照ｴﾝﾃｨﾃｨ, 70 更新条件表 取得条件; 47 on
   leftover sheets and 67 without a JOB/ｷｰ1 condition left out), 967 resolved to a 02 block; ｷｰ3 passed 368 times as a
   literal and 386 times as a variable whose meaning 02 states; 1,545 ﾎﾞﾃﾞｨ reads. 204 raw candidates (100 of them name
-  differences) gave 8 高 in 4 programs, 4 中 and 15 要確認 lines. A fresh run the same day reproduced the `PSJCB301`
-  pair and, on `PSJCO502` / `PSJCO201`, gave the SJC/52 and SJC/77 要確認 above and the XJC/H6 ALL-only case (which the
-  first draft missed); read literally, the first draft's "CSV length" made XJC/H6 a false 高 in both books.
+  differences) gave 8 高 in 4 programs, 3 中 and 15 要確認 lines, plus the XJC/H6 lookups that allow ALL (41 in 24 programs,
+  re-measured 2026-12-07 after aligning with 回答 20261002 No.20 — the first version had this backwards, citing
+  `PSJCO201`'s ALL 再検索 as the right form and `PSJCO502` as the finding). A fresh run the same day reproduced the
+  `PSJCB301` pair and, on `PSJCO502` / `PSJCO201`, gave the SJC/52 要確認 and the SJC/77 「02 未記載」 line above; read
+  literally, the first draft's "CSV length" made XJC/H6 a false 高 in both books. Re-run 2026-12-07 after the H6
+  correction on `PSJCO505` (ｷｰ2 fixed to ALL at `[356,6]`/`[572,6]`/`[766,6]`/`[956,6]` — one 中 line), `PXJCO122` (ALL
+  re-search `[438,28]`/`[465,28]` with 作業者ﾏｽﾀ.加工GRP — 中 + 要確認 in one line) and `PSJCO404` (no H6; the ﾎﾞﾃﾞｨ29/30 and
+  "00000" 中 above).
+
+**S14 — developer SQL in BA-CZ that disagrees with the block it implements — 中 when the result set differs, else
+要確認.** (my-review-skills チェック観点 「対象外のシート・範囲」: the 詳細設計書 sheets are out, but SQL a developer wrote on
+the developer side (BA〜CZ, 2D) of a program sheet is not — 「表の記載との食い違い・条件の抜けなどを指摘する」, 20261019
+ユーザー指示 PSJCB315; aligned 2026-12-07.) The SQL is how the developer read the block, so a difference is either a
+design gap the developer filled in silently or code that has drifted from the design; both need a decision.
+- **What counts.** SELECT/WITH statements (with their `--` comments) in cols 53-104 of a 機能定義書 or 画面設計書 —
+  decide by content, not column. Measured 2026-12-07 on the 128 工程管理 PHASE1-3 books: 19 statements, 1,026 cells, 4 books,
+  none struck: `PSJCB315` `機能定義書` `[129-294,56]` (one WITH chain for Ⅳ(2)①-⑤); `PSJCO403` `GSJC403A` col 55 (8, headed
+  参考SQL — `[252,6]` 「欄外BA～のｻﾝﾌﾟﾙSQLは全て使用する場合を想定したｻﾝﾌﾟﾙ」) and `GSJC403B` `[141-169,55]` (3); `PSJCO404`
+  `GSJC404A` (6: `[150-177,55]`, `[222-370,55]`, `[564-608,54]`, `[646-650,54]`, and `[842-917,54]`/`[1158-1183,54]` in the
+  hidden rows 711-1413, an old copy of Ⅲ — see the hidden-copy rule below);
+  `PSJCO308` `GSJC308A` `[450-455,61]` (old-system SQL on scihb0s/scihb02 — no block to compare; not reported).
+- **Not developer SQL** (designer content — the usual rules, S1-S13 included, apply): the 更新条件表 取得条件 panel in
+  BB-CY (`PSJCO403` `TSJCD400` `[169,69]` `ROW_NUMBER() OVER(…)` is the designer's); ﾁｪｯｸ処理設計書 ｴﾗｰｺｰﾄﾞ/ﾁｪｯｸ詳細/
+  ﾁｪｯｸ補足 (cols 53/59/86; `PSJCO201` `GSJC201B` `[43,59]` 「…作業実績 LEFT JOIN …」 is a sentence); a 参照ｴﾝﾃｨﾃｨ block that
+  overflows to the right page (`PSJCO314` `GSJC314A` `[324,57]`, `PSJCO405` `GSJC405A` `[2135,55]`); 画面項目IDs (col 54)
+  and memos (`PXJCO161` `[120,54]` `jissekiShoriNyuryokuKbn`). SQL right of col 104 (`PSJCO403` `更新条件表(TSJCD400)`
+  cols 106/175, ~470 cells) is the revision margin — out of scope, as is the 画面設計書 Ⅴ physical-name column (BF/BG).
+- **How to compare**, one statement at a time: (1) pair it with its block by header comment (`-- (5)`, `-- (8)-①`), CTE
+  name or the rows beside it (`PSJCB315`: `t2_1` = ① `[129-187]`, `t2_3` = ② `[189-220]`, `t2_4` = ④ `[241-293]`, the final
+  SELECT = ⑤); (2) translate physical names through the layout (項目ID col 12 → 項目名 col 3, step 3's precedence; strip a
+  `HAYA_` prefix); (3) compare tables, join type and keys, each 取得項目's source column, every 検索条件 row (present on both
+  sides, same operator, same AND/OR grouping), CONNECT BY/PRIOR terms and UNION branches, the outer ORDER BY against ｿｰﾄ順
+  (an ORDER BY inside a CTE does not order the result), MAX/GROUP BY grain against 取得件数; (4) cite both cells and say
+  which side is behind only when the book shows it (a revision memo or NCRN on one side: `PSJCB315` `[259,17]`
+  `A.作業開始時刻`, changed by NCRN-9903, vs SQL `[205,56]` `A.SAGYO_KAISHI_DATE`) — otherwise 「設計書と SQL のどちらが正しいか
+  確認」. The SQL's own `※n` notes (`PSJCB315` `[133,56]` `← B.生産数 ※2`) have no explanation in the book; quote them.
+- **Grouping and overlap.** One line per statement and kind of difference — the twelve `A.条件用…` items that the SQL
+  replaces with NULL (`PSJCO404` (5-1) `[347,19]`-`[358,19]` vs `[244,55]`-`[249,55]`) are one line, not twelve. When the
+  designer cell names a column the layout does not have (step 4 reports it) and the SQL reads NULL or a constant there, add
+  the SQL cell to step 4's line instead of an S14 line. When both the SQL and its block sit in hidden rows of an old copy
+  whose current version is visible (`PSJCO404` rows 711-1413), do not compare them item by item: one 【非表示】 要確認 line
+  — old SQL and block left — and leave the leftover itself to `design-doc-internal-consistency`.
+- **中** — a condition, join, CONNECT BY term or UNION branch the design has and the SQL lacks (`PSJCB315` ② `[207]` `PRIOR A.親管理No =
+  A.子管理No` missing from `[189-192,56]`; ② UNION `[210-220]` missing from t2_3); a different join type (⑤ `[346]` A LEFT
+  JOIN B vs `[292,56]` `inner join t2_4 b`); an item read from another column (① `[142,17]` `B.生産計上数` vs `[133,56]`
+  `B.JCZ_SEISAN_SU` = 生産数) or from a LEFT-joined alias (`PSJCO403` (5-2) `[467]`-`[471]` A. vs `[327,55]` T3.); a
+  different AND/OR grouping (`PSJCO403` (5-2) `[508]`-`[511]` `( … IS NULL / … IS NULL )` and `( … = … || "%" / … )` with
+  no OR, vs `[450,55]` `((T3.IRAISAKI_KAKOBUMON IS NULL) OR (… LIKE '%'))` — here the SQL shows the intent and the
+  design rows are the ones to fix); a 取得項目 missing from the SELECT (④ `[252,17]` 作業時刻, only in the ORDER BY); a
+  missing outer ORDER BY (⑤ `[350-353]`) or a wrong one (`PSJCO403` (9-3) `[1119,55]` `ORDER BY IRAIMOTO ,IRAIMOTO` vs
+  ｿｰﾄ順 `[1087]`/`[1088]`). A join or condition found **only in the SQL** is 中 when the book's own text supports it (the
+  design is the side to fix — `PSJCO404` `[216,7]` 「未出荷割り当て中ﾃﾞｰﾀの取得」 vs the SQL's `LEFT JOIN HAYA_TSJCD403 T3`
+  `[292-304,55]`, absent from (5-2)), else 要確認.
+- **要確認** — the design side is under-specified (an alias used with no 結合条件 row: `PSJCO403` (18) H at `[1332,19]`,
+  while the SQL joins A6M `[1358-1361]`; a ※ that hands the condition to the program); the SQL has a condition the design
+  lacks and either could be right (`PSJCO403` (5-1) `[310,55]` `T3.TAISHO_GRP = '02'`); the difference depends on data
+  (MAX(SEQ) correlated on `JIGYOBU_CD` `[182,55]` while the outer key is 事業所ｺｰﾄﾞ); a column the SQL reads is not in
+  the layout (`[424,55]` `TAISHO_CD` on TSJCM410 — step 4 does not read SQL, so say it here). A block whose own rows an
+  S-rule already reports (S7 on `PSJCO403` (18) `[1410]`/`[1411]`): add the SQL cell to that line, do not count it twice.
+- **Not findings:** test literals and dates (`PSJCB315` `[174,56]` `to_date('2017/09/15',…)`, `'SC100'`, `'00'`);
+  `= ''` / `LIKE '%'` placeholders for a ※ dynamic condition (24 cells in `PSJCO403`/`PSJCO404` — `[252,6]` says the sample
+  assumes every condition is used); extra technical columns (`LEVEL AS KAISO`, COMPANYCODE/DEPTGRP); alias letters that
+  differ (design C = SQL B); stale or misnumbered SQL comments (`[131,56]` `← B.出荷日時 ※1`); equivalent forms
+  (`Z.会社ｺｰﾄﾞ` vs `M8.COMPANYCODE`); a
+  designer ※ note that is program logic (`PSJCB315` `[293]` 「最後に取得した1件のみを使用する」); spelling of physical
+  names (TOGESU/TOGETSU); debug values (`'SQL1'`/`'SQL2'` against the design's ※ ﾃﾞﾊﾞｯｸﾞ用 `"SQL0/2/3"`); literals left
+  from the copy source (`PSJCO404`'s SQL keeps `PSJCO403`'s `'100'`, `'10001%'`); the `HAYA_` prefix (step 3 mentions it
+  once). Do not run S1-S13 on developer SQL: in the trial none fired (it writes `IS NULL` 10 times,
+  never `= NULL`; its 24 `= ''` are the placeholders above). Its wording is not proofread (`design-doc-typo-check`).
+- Trial 2026-12-07: `PSJCB315` 9 中 (the ② CONNECT BY term and UNION branch, ③ unimplemented with ④'s condition 3
+  commented out `[240,56]`/`[241,56]`, ① 基板出荷数, ④ 作業開始/終了時刻 behind NCRN-9903 and 作業時刻 not selected, ⑤ join
+  type, COALESCE items `[319]`-`[323]` (NCRN-9899) vs duplicated A./B. columns, ⑤ ｿｰﾄ順); `PSJCO403` 9 中 + 4 要確認.
+  Validation run the same day on `PSJCO404` (not used to write the rule): ~20 lines on the four visible statements once
+  grouped — e.g. (3) `[168,26]` `IN … || "%"` vs `[176,55]` `LIKE`, 依頼元 join `[178,30]`/`[179,30]` vs `[164,55]`/`[165,55]`,
+  ｿｰﾄ順 17 `[304,8]` HITした工程ｺｰﾄﾞ長 DESC missing from `[369-370,55]` (the 先頭1件 picks another 単価), (9) C/D joins
+  `[594,30]`-`[601,30]` vs `[587,54]`-`[597,54]`; (10) agrees. Other books with no developer SQL get no S14 line.
 
 ### 8. Reporting
 
@@ -806,7 +904,8 @@ labeled as lower-confidence judgment calls rather than confirmed defects.
 
 An S-finding (step 7) carries its evidence: the unique key and the fixed columns for S2/S4/S8/S9/S12, the join label
 for S3/S9, the resolved footnote and the 07 group for S5, the condition rows (and the pair's other half) for S7, the layout's TIMESTAMP column for S10, the group row
-for S11, the 02 file, sheet, row and cell of the meaning (and a data row, and the sibling lookup that truncates) for S13.
+for S11, the 02 file, sheet, row and cell of the meaning (and a data row, and the sibling lookup that truncates) for S13,
+the designer cell and the SQL cell side by side (and the revision memo/NCRN when one side is shown to be behind) for S14.
 S1, S6 and the 先頭 sentence (S8) are one line per sheet listing every cell.
 
 A 桁数 finding carries its own evidence: give both numbers and both sources (`画面桁数=30` /

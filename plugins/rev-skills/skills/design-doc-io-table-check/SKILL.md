@@ -67,7 +67,7 @@ writes `SJCD401:社内加工予定金額` — TSJCD401 without its leading `T`, 
 5. Require an **exact** ID string match throughout (never prefix/substring) — suffix variants
    (`WF`, numeric suffixes like `_31`) are different tables from their base ID, and this applies to
    locating the DB layout file too, not just the diff itself. **Before matching, strip a developer
-   schema prefix** — `HAYA_TSJCD403` in `PSJCO403` `画面設計書(GSJC403A)`'s col-54 SQL `[295,54]` is
+   schema prefix** — `HAYA_TSJCD403` in `PSJCO403` `画面設計書(GSJC403A)`'s developer SQL `[299,55]` is
    `TSJCD403` — and note the prefix once (低). Only a leading `<NAME>_` before a table ID; suffixes are
    never stripped.
 6. Diff declared vs. used in both directions, then separately verify each C/R/U/D letter against

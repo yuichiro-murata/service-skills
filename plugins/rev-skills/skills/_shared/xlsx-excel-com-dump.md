@@ -180,7 +180,8 @@ input/display/required fields (`PXJCO128` `画面ｲﾒｰｼﾞﾛｯﾄ停止�
 picture is pasted from them, so they are the evidence for the field colours, the `X` counts and the
 example values — `design-doc-internal-consistency` check 14 reads them. Pictures *pasted on* a
 画面ｲﾒｰｼﾞ sheet are another matter (`extract_images.py` still skips them; see `agent-guide.md`).
-`《参考》画面項目遷移*` sheets are dumped like any other sheet (check 15 reads them).
+Sheets whose name contains 参考 (`《参考》画面項目遷移*`, `(参考)…`) may be dumped like any other sheet, but
+no check reads them (out of scope since 2026-12-07, `agent-guide.md`).
 
 Record each skipped sheet's `UsedRange.Rows.Count`/`Columns.Count` (cheap — no `Value2` pull needed)
 instead of a full dump, and report that alongside the rest. This one exception still needs it:
@@ -797,7 +798,8 @@ multi-cell sheets do not start at `A1`; after the then `詳細設計*` / `*画�
 **12 of 600 in-scope sheets** are affected. Two are worth naming because they are sheets a REV
 actually reads: `PXJCB134_流動停止(ﾊﾞｯﾁ).xlsx`'s `ﾒｰﾙｲﾒｰｼﾞ` (offset r1/c1 — a sheet the old 画面ｲﾒｰｼﾞ skip rule had to carve out an exception for), and `SSJCB605_完成割合設定(ｻﾌﾞﾌﾟﾛ).xlsx`'s
 `完成割合設定(ｻﾌﾞﾌﾟﾛ)_事業部説明なし` at offset **r33/c34**, where a cited `[5,3]` is really cell
-`AK38`. `PXJCO124_ﾛｯﾄ振向け.xlsx`'s two `《参考》画面項目遷移` sheets (881 and 836 rows, r2/c0) and
+`AK38`. `PXJCO124_ﾛｯﾄ振向け.xlsx`'s two `《参考》画面項目遷移` sheets (881 and 836 rows, r2/c0 — out of scope since
+2026-12-07) and
 `PXJCO192_処置指示登録.xlsx`'s `ﾛｯﾄ管理C　処置指示登録` (271x369, r0/c1) are the other large ones.
 
 Reference masters are nearly clean by comparison — 1 of 84 visible sheets across the eight cached

@@ -1,6 +1,6 @@
 ---
 name: design-doc-writing-rules
-description: Check a design-doc workbook against the self-check workbook's (XXXXX000_ｾﾙﾌﾁｪｯｸ用.xlsx) writing rules: Ⅴ per-item rules (upper-case note on code inputs, button IDs (共通 XJZ/SJZ 9xxx first, else the WG's 9xxx), 選択 = □, No = ZZ9/1から連番/XJZ0425, TextBox/TextArea carry 桁数 and 入力可文字種, 入力可文字種 consistent across screens, zoom buttons 表示 Z + Ⅳ参照), 項番 gaps/duplicates, 取得件数 at the end of each 画面表示仕様 block, the standard ﾚｽﾎﾟﾝｽ wording, screen names followed by their 画面ID, and 画面表示仕様 search conditions (LIKE needs a match mode, 名称 searches 部分一致) and join order (INNER before LEFT), zoom names/IDs vs the ledger, other programs' names vs their file names, the 工程管理 order of quantity/lot/sort items, and leftover placeholders (`？`, `XXX` IDs), renamed terms and ﾕｰｻﾞｰID→作業者ｺｰﾄﾞ. How a doc is written, not cross-references (design-doc-internal-consistency) or ID numbering (naming-standard-compliance). Use when the user asks for 記述ルール/セルフチェック観点 compliance. For a full REV without named checks the entry point is `rev-program-review`; run this standalone only when selected there or asked for by name. Also W7 (zoom names/IDs vs 03.ｽﾞｰﾑ管理台帳), W8 (other programs' names = their 機能定義書 file names) and W11 (明細 items named 項目(1-N), never the marker on 表示). Also W12 (two blank rows before each major heading), W13/W14 (change-marking hygiene: struck rows with no margin memo at all, changed text not in the author's colour — 低, never listed in a follow-up), W15 (no message on the 画面ｸﾘｱﾎﾞﾀﾝ), W16 (no focus move after a zoom, unless the screen needs one) and W17 (disabled items' names black in the Ⅰ picture), with `_shared/scripts/marking_scan.py` for W12-W14.
+description: Check a design-doc workbook against the self-check workbook's (XXXXX000_ｾﾙﾌﾁｪｯｸ用.xlsx) writing rules: Ⅴ per-item rules (upper-case note on code inputs, button IDs (共通 XJZ/SJZ 9xxx first, else the WG's 9xxx), 選択 = □, No = ZZ9/1から連番/XJZ0425, TextBox/TextArea carry 桁数 and 入力可文字種, 入力可文字種 consistent across screens, zoom buttons 表示 Z + Ⅳ参照), 項番 gaps/duplicates, 取得件数 at the end of each 画面表示仕様 block, the standard ﾚｽﾎﾟﾝｽ wording, screen names followed by their 画面ID, and 画面表示仕様 search conditions (LIKE needs a match mode, 名称 searches 部分一致, code searches 前方一致 — `=` on a code input reported) and join order (INNER before LEFT), zoom names/IDs vs the ledger, other programs' names vs their file names, the 工程管理 order of quantity/lot/sort items, and leftover placeholders (`？`, `XXX` IDs), renamed terms and ﾕｰｻﾞｰID→作業者ｺｰﾄﾞ. How a doc is written, not cross-references (design-doc-internal-consistency) or ID numbering (naming-standard-compliance). Use when the user asks for 記述ルール/セルフチェック観点 compliance. For a full REV without named checks the entry point is `rev-program-review`; run this standalone only when selected there or asked for by name. Also W7 (zoom names/IDs vs 03.ｽﾞｰﾑ管理台帳), W8 (other programs' names = their 機能定義書 file names) and W11 (明細 items named 項目(1-N), never the marker on 表示). Also W12 (two blank rows before each major heading), W13/W14 (change-marking hygiene: struck rows with no margin memo at all, changed text not in the author's colour — 低, never listed in a follow-up), W15 (no message on the 画面ｸﾘｱﾎﾞﾀﾝ), W16 (no focus move after a zoom, unless the screen needs one) and W17 (disabled items' names black in the Ⅰ picture), with `_shared/scripts/marking_scan.py` for W12-W14.
 ---
 
 # design-doc-writing-rules
@@ -47,22 +47,50 @@ row — they shift by one within a sheet (`PXJCO161` `GXJC161B` `[2492]`: 属性
 Ⅵ．画面項目制御・出力仕様 repeats Ⅴ's area titles and numbered rows (No. col 3, 画面項目 col 5), so a
 parser that keeps the last Ⅴ header past `Ⅵ．` reads its ○/× grid as Ⅴ items and gives false W1b/W1e hits.
 
-**W1a — 小文字→大文字変換の記載 (レビュー観点 No.43).** For an **input** item (`TextBox`, `TextArea`,
-`ComboBox` — never `Label`/`ReadOnly`/`Hidden`/`LinkLabel`) whose 画面項目名 is one of
-`管理No` / `在庫No` / `作業者ｺｰﾄﾞ` / `作業場ｺｰﾄﾞ` / `品目ｺｰﾄﾞ` / `工程ｺｰﾄﾞ` / `資源ｺｰﾄﾞ` / `ﾃｰﾌﾟﾛｯﾄNo` /
-`KC品名` — after stripping a `(FROM)`/`(TO)`, a trailing digit, `(1-N)` — the 説明 column must say the
-input is upper-cased. The house wording is `値入力時：小文字ｱﾙﾌｧﾍﾞｯﾄを大文字に変換` (329 of 366
-occurrences); `ﾛｽﾄﾌｫｰｶｽ時：…`, a half-width colon or a `・`/`①` prefix are the same rule — match on
-`大文字`. Measured: 207 of 227 exact-name TextBoxes comply; the 20 that don't are findings, and half
-of them are `KC品名` search fields. A **compound** name ending in one of these
-(`送付元作業場ｺｰﾄﾞ`, `開始工程ｺｰﾄﾞ`, `取消作業者ｺｰﾄﾞ`) complies 100 : 19 — report the 19 as 要確認 only,
-because a prefix can make it a different entity (`生管理No`, `ｲﾝｸ管理No`, `部材管理No` are not
-管理No). An upper-case note on an item *outside* the list (`加工手順ｺｰﾄﾞ`, `製造ﾛｯﾄNo`) is fine.
-**Also compare within the workbook:** an input item that carries the note on one screen and not on
-another is a gap even when its name is outside the list or drifts — match by 画面項目ID when both
-have one, else by name with a trailing `ｺｰﾄﾞ` removed. Confirmed on `PSJCO805`: `出庫先作業場ｺｰﾄﾞ`
-has the note on `GSJC805A`/`E`/`F`, while the same input named `出庫先作業場` on `GSJC805B` `[123]`
-and `GSJC805C` `[385]` has none — the literal list cannot see it. Report these as 要確認.
+**W1a — 小文字→大文字変換の記載 (レビュー観点 No.43; my-review-skills チェック観点 「大文字変換」 and 項目定義.md,
+課題1577・1595・1597・1598, 回答 20261005; aligned 2026-12-07).** For a typed **input** item (`TextBox`, `TextArea` — not
+`ComboBox`, whose value is picked, nor `Label`/`ReadOnly`/`Hidden`/`LinkLabel`), normalize the 画面項目名: drop spaces,
+`※n`, a physical-name suffix (`(02_SHIKAKARI_KOTEI_CD)`), `(FROM)`/`(TO)`/`(開始)`/`(終了)`/`(1-N)`, `(変更前)`/`(変更後)`/
+`(前工程)`/`(後工程)`/`(実績表示)`/`(直行n)` and a trailing digit. Look it up in 項目定義.md
+(`my-review-skills/unicorn/review_rules/項目定義.md`, columns 項目名 / 同じ扱いの項目名 / … / 大文字変換 / 画面項目ID / 備考):
+by 画面項目ID first when the ID sits on one row only, else by name or 同じ扱いの項目名. The item is a **target** when the
+name is `管理No` / `在庫No` / `作業者ｺｰﾄﾞ` / `作業場ｺｰﾄﾞ` / `品目ｺｰﾄﾞ` / `工程ｺｰﾄﾞ` / `資源ｺｰﾄﾞ` / `ﾃｰﾌﾟﾛｯﾄNo` / `KC品名` **or**
+項目定義.md marks it 大文字変換「する」 — which covers the items that hold a 作業者ｺｰﾄﾞ (`発行作業者ｺｰﾄﾞ`, `ﾛｯﾄ停止指示者`,
+`停止者`, `解除者`, `DB更新者ｺｰﾄﾞ` …) or a 工程ｺｰﾄﾞ (`仕掛工程ｺｰﾄﾞ`, `前工程ｺｰﾄﾞ`, `指示工程`, `停止工程`, `再生先工程ｺｰﾄﾞ` … —
+even when its 文字種 is 半英数記号) and the work-place aliases (`送付元作業場ｺｰﾄﾞ`, `移動元/移動先作業場ｺｰﾄﾞ` …). A target
+must carry `大文字` in some live cell of its row inside the form (cols < 100 — not the revision margin) — the house wording
+is `値入力時：小文字ｱﾙﾌｧﾍﾞｯﾄを大文字に変換`; `ﾛｽﾄﾌｫｰｶｽ時：…`, a half-width colon or a `・`/`①` prefix are the same rule;
+search the whole row, not only 説明 (`PXJAO701` `GXJA701B` keeps 説明 in col 46, `[1354,46]`). A missing note is **中**,
+分類 記載ルール, 根拠 観点43 / 項目定義.md (my-review: 「一致しない → 中」). Measured 2026-12-07 on the 129 工程管理 books:
+390 of 405 target TextBox/TextArea items comply; the 15 that don't — `PSJAO205` `GSJA205A` `[164,43]` KC品名 (its 品目ｺｰﾄﾞ
+`[163,43]` has the note), `GSJA205B` `[117,43]`, `GSJA205C` `[121,43]`; `PSJAO241` `GSJA241B-規格情報` `[1287,43]`/
+`[1288,43]`; `PSJAO401` `GSJA401F` `[783,43]` 工程ｺｰﾄﾞ(1-N) (the same ID has it at `[880,43]` and `GSJA401B` `[1162,43]`);
+`PSJCO302` `GSJC302A` `[596,43]` ﾃｰﾌﾟﾛｯﾄNo; `PSJCO308` `GSJC308A` `[1229,43]`; `PSJCOA09` `GSJCA09B` `[150,43]`/`[153,43]`;
+`PXJCO129` `GXJC129A` `[637,43]`; `PXJCO313` `GXJC313A` `[596,43]`; `PXJCO906` `GXJC906B` `[752,43]`/`[1015,43]`. (The two
+target ComboBoxes, `PSJAO401` `GSJA401B` `[1108]`/`[1258]` 工程ｺｰﾄﾞ, are not judged.)
+- **A note on an item 項目定義.md marks 「しない」** (my-review: 「対象外の項目には書かない」) — **中**, citing 項目定義.md
+  (`層No`: `PSJCO401` `[299]`/`[326]`; `製造ｵｰﾀﾞｰNo`: `PSJCO403` `GSJC403A` `[1919,43]`; `汎用工程GRP`: 「大文字変換は不要」,
+  課題1597). **要確認** instead when that row's 備考 says the books are split on it (「…は大文字変換の記載あり（要確認）」 —
+  `製造ﾛｯﾄNo`: `PSJCO303` `GSJC303A` `[686,43]`, `PSJCO504` `GSJC504B` `[452,43]`, `PSJCO403` `[1921,43]`; `出荷ﾛｯﾄNo`/`製伝No`:
+  `PSJCO205` `[436]`/`[438]`). **`加工手順ｺｰﾄﾞ`** is marked しない with such a 備考, yet 10 of its 12 TextBoxes carry the
+  note (`PSJAO203` `GSJA203A` `[430,43]`, `PSJAO401` ×6, `PSJCO501` `GSJC501C` `[280,43]`, `PSJCO315` `[307]`; without:
+  `PXJCO101` `GXJC101A` `[642]`/`GXJC101C` `[790]`): report it as one 要確認 line per book, 「項目定義（大文字変換しない）と
+  設計書のどちらに合わせるか確認（ほとんどの設計書は記載あり）」, listing the cells.
+- **Items 項目定義.md does not list.** A name ending in a listed code that 項目定義.md does not carry (`出庫先作業場ｺｰﾄﾞ`,
+  `加工期限3ﾁｪｯｸ開始工程ｺｰﾄﾞ`) is a target by チェック観点 (an item that holds a 作業者ｺｰﾄﾞ/工程ｺｰﾄﾞ is in scope), but a prefix can
+  make it a different entity (`生管理No`, `ｲﾝｸ管理No`, `部材管理No` are not 管理No) — so without the note it is **要確認**. The
+  same for a worker-like name (`判定者ｺｰﾄﾞ`, `担当者ｺｰﾄﾞ`) when it holds a 作業者ｺｰﾄﾞ (its zoom is the 作業者 zoom, or a check
+  reads 作業者ﾏｽﾀ with it — 課題1598): `PSJCOA06` `GSJCA06B` `[343]`, `PSJCOA09` `GSJCA09F` `[135]`. Every other unlisted
+  input item, with or without the note, is not a finding: list it in the summary under 「項目定義.md への追加候補」 (項目名,
+  入力可文字種, 桁数, note present, 機能ID), as my-review does.
+- **Also compare within the workbook:** an input item that carries the note on one screen and not on another is a gap
+  even when its name is outside the list or drifts — match by 画面項目ID when both have one, else by name with a trailing
+  `ｺｰﾄﾞ` removed: `PSJCO805` `出庫先作業場ｺｰﾄﾞ` has the note on `GSJC805A`/`E`/`F`, while the same input named `出庫先作業場`
+  on `GSJC805B` `[123]` and `GSJC805C` `[385]` has none. Report these as 要確認.
+- **One line per item** even when two of the bullets above apply (`PSJAO401` `GSJA401B` SJA0329/SJA0334: compound and
+  within-workbook — without the note at `[1135]`/`[1141]` and `[1285]`/`[1291]`, with it at `[1189]`/`[1195]` and
+  `GSJA401C` `[361]`/`[367]`). When Ⅴ's TAB and 桁数 are `-` and Ⅵ makes the item unusable (those four rows, Ⅵ `[1549]`/
+  `[1874]` ×), say so in the line — the designer may answer that no note is needed.
 
 **W1b — ﾎﾞﾀﾝの画面項目ID (No.44, No.35; rule fixed 2026-10-19).** The self-check says "共通のﾎﾞﾀﾝは9xxx番台" and
 a call-out says "ﾎﾞﾀﾝは全て共通のXJZ9xxx(SJZ9xxx)を利用/採番"; the designers' answer No.35 allows a WG-prefixed
@@ -497,8 +525,8 @@ standard layout (`[83,4]` → `[83,24]`, right side `[83,28]`), but a nested blo
 `<>` 153, `<=`/`>=` 292 (ranges `Y.xxx(FROM)`/`(TO)`), `IN` 89, `NOT IN` 8, `IS [NOT] NULL` 23. **The
 match mode is written as text after the screen item, not as wildcards**: `Y.取引先ｺｰﾄﾞ(前方一致)` (412
 LIKE rows), `Y.取引先名(部分一致)` (70), occasionally `(完全一致)`; no 検索条件 cell writes `%` or
-`'%'||…||'%'` (those appear only in pasted SQL samples to the right, e.g. `PSJCO403` col 54, which are
-out of scope). An operator cell holding `※n` (`PXJCO128` `GXJC128B` `[315,24]` `※8`: the operator
+`'%'||…||'%'` (those appear only in the developer SQL to the right, e.g. `PSJCO403` col 55, which the writing
+rules do not cover — `xlsx-db-column-check` S14 compares it with its block). An operator cell holding `※n` (`PXJCO128` `GXJC128B` `[315,24]` `※8`: the operator
 depends on 停止区分) is defined by that footnote — judge the footnote, not the cell.
 A `※n` on the row points to a footnote `※n.…` (or `※n …`) at or left of the block's label column, possibly one
 shared by several blocks (`PSJCO403` `GSJC403A` `[534,5]` `※1 G1)の検索条件が指定された場合のみの条件` serves
@@ -534,24 +562,24 @@ Item type comes from the left side's column name: **名称** = ends in `名`/`�
   (`PSJAO401` `GSJA401B` `[590,24]`, a prefix of the input — 3 rows).
 - **b. `=` with a match mode — 中.** `=` whose right side or note says `部分一致`/`前方一致`/`後方一致` or
   carries `%`: the operator contradicts the text. Measured: `PSJAO501` `GSJA501A` `[170,24]`
-  `A.実績表項目ID = Y.実績表項目ID(前方一致)`. This takes precedence over d (one finding per row).
+  `A.実績表項目ID = Y.実績表項目ID(前方一致)`. This takes precedence over d and f (one finding per row).
   **Exempt** a left side that is a function cutting the column to the input's span —
   `SUBSTR(A.製造ﾛｯﾄNo,TO_NUMBER(F.FROM),…) = Y.製造ﾛｯﾄNo(部分一致)` (`PXJCO134` `GXJC134A` `[140]`/`[141]`,
-  `PXJCO128` `GXJC128B` `[323]`/`[324]`, `GXJC128C` `[110]`/`[111]` — 6 rows) is a correct `=`.
+  `PXJCO128` `GXJC128B` `[331]`/`[332]`, `GXJC128C` `[110]`/`[111]` — 6 rows) is a correct `=`.
   **Exempt** too a right side whose name — `Y.` stripped, trailing spaces and `※n` dropped — is a live
   **画面項目名 in the same sheet's Ⅴ．画面項目定義**: the parenthesis is then part of the item's name (an
   input labelled after the 停止区分 `6:品目ｺｰﾄﾞ+製造ﾛｯﾄNo(部分一致)`), not the match mode of this row. The
   designer's answer (2026-10-06): `PXJCO128` `GXJC128A` `[135,24]`/`[136,24]` `A.製造ﾛｯﾄNo =
   Y.製造ﾛｯﾄNo(部分一致)` / `(部分一致)2` against Ⅴ `[477,5]`/`[478,5]` `製造ﾛｯﾄNo(部分一致)` / `…2` is not to be
-  reported. Apply
-  this exemption to b only: rows a and d still read the parenthesis as the match mode
-  (`PSJCO304` `GSJC304A` `[138,24]`, since corrected to live `LIKE Y.製造ﾛｯﾄNo(部分一致)` — `=` and the `1`
-  struck — where Ⅴ `[495,5]` is `製造ﾛｯﾄNo(部分一致)`, must not turn into an a finding; it stays the d
-  要確認 it was before). `PSJAO501`'s `実績表項目ID(前方一致)` is not a
-  Ⅴ name (Ⅴ has `実績表項目ID`), so it stays a finding.
-- **c. 名称/品名 search input not 部分一致.** Screen search inputs of 名称 type use `LIKE …(部分一致)` in 26
-  rows (13 programs) and never `=` — a `=` there is **中**; a `LIKE …(前方一致)` is **要確認** (1:
-  `PXJCO131` `GXJC131A` `[771,24]` `A.枠名 LIKE Y.枠名(前方一致)`). For **品名-ID** (`KC品名`/`IS品名`) the house
+  reported. The exemption covers d and f as well (my-review レビュー手順 「「部分一致」などのラベル」: a Ⅴ-defined name is
+  not reported 「演算子が「=」でも」), so such a row is never a match-mode finding; for a, its parenthesis still counts as
+  the match mode, so it is not an a finding either. `PSJCO304` `GSJC304A` `[138,24]`/`[139,24]` `A.製造ﾛｯﾄNo =
+  Y.製造ﾛｯﾄNo(部分一致)` / `…2` (live `=`, red; only the old `1` is struck) against Ⅴ `[389,5]`/`[390,5]` is not reported.
+  `PSJAO501`'s `実績表項目ID(前方一致)` is not a Ⅴ name (Ⅴ has `実績表項目ID`), so it stays a finding.
+- **c. 名称/品名 search input not 部分一致.** (Test 品名-ID before 名称 — `KC品名` also ends in `名`.) Screen search
+  inputs of 名称 type use `LIKE …(部分一致)` in 26 rows (13 programs); a `=` on a typed input is **中**, on a ComboBox
+  **要確認** as in f (`PXJCO165` `GXJC165A` `[320,24]` ` =` (leading space) `A.作業機能名 = Y.作業機能名 ※7`, Ⅴ `[628]`
+  ComboBox); a `LIKE …(前方一致)` is **要確認** (1: `PXJCO131` `GXJC131A` `[771,24]` `A.枠名 LIKE Y.枠名(前方一致)`). For **品名-ID** (`KC品名`/`IS品名`) the house
   is 27 部分一致 (20 programs) against 7 `=` (3 programs: `PSJCO403` `GSJC403A` `[369,26]`/`[476,26]`,
   `PSJCO404` `GSJC404A` `[270,25]`/`[345,25]`/`[618,24]`, `PXJCO128` `GXJC128A` `[313,24]`, `GXJC128B` `[206,24]`) —
   `=` is **要確認**, citing No.22, because `KC品名` behaves like an identifier here (upper-cased, `半英数記号`;
@@ -567,10 +595,37 @@ Item type comes from the left side's column name: **名称** = ends in `名`/`�
   `PSJAO401` `GSJA401B` `[473,24]`, `PSJCO401`, `PSJCO402`, `PXJAO701` `GXJA701B` `[275,24]`, `PXJCO101`
   `GXJC101C` ×6). Report once per sheet, fix `>=`. Same for `=<`, `==` or a full-width `＝`/`＜` if met.
   A blank operator with both sides filled occurs 0 times; if you meet one it is 中.
-- **Not reported: a code search input with `=`.** The self-check says code = 前方一致, but the corpus
-  splits 251 `LIKE …(前方一致)` (36 programs) against 88 `=` (19 programs) — codes picked from a zoom or
-  a ComboBox (`層No`, `依頼元事業所ｺｰﾄﾞ`, `ｸﾞﾙｰﾌﾟID`) are compared exactly by design. Raising No.22 here
-  would be ~90 false findings; mention it only if the designer's own screens mix both for the same item.
+- **f. Code search input with `=` — 中 on a TextBox; 要確認 for a code of 3 characters or fewer and for a ComboBox.**
+  (my-review-skills チェック観点 「検索条件の演算子」: コード系は前方一致; 層No（3桁）のように短い項目は要確認 〔課題165-179〕;
+  処置指示No（4桁）は前方一致でよい 〔回答 20261023 PSJCO304 No.67〕; aligned 2026-12-07 — until then this was not reported.)
+  A screen search input (defined above) of code type compared with `=`: take the `Y.` item's Ⅴ 属性 and 桁数 (match by
+  画面項目名; 桁数 from 項目定義.md when Ⅴ has `-`). When Ⅴ has the name twice — an input in the search-condition area and a
+  Label in the list (層No, 製造ｵｰﾀﾞｰNo, 作業場ｺｰﾄﾞ on `PXJCO165`) — take the input. A **TextBox** of 4 or more characters is 中, whether or not a zoom sits
+  beside it (34 of the 41 measured have one) — 処置指示No (4) included, since the answer makes 前方一致 right for it
+  (`PSJCO208` `GSJC208A` `[182,24]` `A.処置指示No = Y.処置指示No ※1`, `[183,24]` 製造ｵｰﾀﾞｰNo; the ﾜｰｸﾌﾛｰ 申請者ｸﾞﾙｰﾌﾟID
+  inputs filled by an F9 zoom, `PSJAO241` `[295]`-`[297]`, likewise). A TextBox of 3 or fewer (層No, 事業所ｺｰﾄﾞ) is 要確認 — a
+  prefix of a 3-character code buys little (`PXJCO165` `GXJC165A` `[315,24]` `A.層No = Y.層No ※7`, `PSJCO404` `GSJC404A`
+  `[1251,24]`/`[1253,24]` 依頼元/依頼先事業所ｺｰﾄﾞ). A **ComboBox** is 要確認 too — the value is picked whole, so the designer
+  may well answer that `=` is right; say so in the line (層No 11 rows: `PSJCO304` `[123,24]`, `PSJCO403` `[430,26]`,
+  `PSJCO405` `[551,26]`, `PXJCO128` `GXJC128A` `[149,24]` …; 作業工程GRP in `PSJCO403`/`405`; `PSJCO604` 棚卸部署ｺｰﾄﾞ/代表製品ｺｰﾄﾞ).
+  Report one line per (sheet, item), listing every block that repeats the row (`PSJCO403` `GSJC403A` 製造ｵｰﾀﾞｰNo `[427,26]`/
+  `[594,26]`/`[665,26]`/`[1364,26]` is one line). Not findings:
+  - `LIKE …(前方一致)` or `LIKE Y.x || "%"` on any code, short ones included (19 rows on 工程GRP/集計GRP/単位ｺｰﾄﾞ), and
+    処置指示No 前方一致 (`PSJCO304` `GSJC304A` `[140]`-`[142,24]`, `PXJCO128` `GXJC128A` `[133]`-`[135,24]`);
+  - a numeric 入力可文字種 (`PSJAO501` `GSJA501A` `[171,24]` 改訂No, `数値(整数)正数`);
+  - a left side cut by SUBSTR (b's exemption), and a right side whose parenthesis is part of a Ⅴ 画面項目名 (b's second
+    exemption — `Y.製造ﾛｯﾄNo(部分一致)` against Ⅴ `製造ﾛｯﾄNo(部分一致)`; a plain `Y.作業者ｺｰﾄﾞ` is not exempt);
+  - an explicit `(完全一致)` or a note saying the match is exact (`PSJAO704` `GSJA704I` `[117,24]`, `PXJCO128` `GXJC128B`
+    `[336,24]`-`[338,24]` ※7 「処置指示Noは一致条件」);
+  - a count over ﾛｯﾄ停止条件 inputs whose footnotes fix the match per 停止区分 (`PXJCO128` `GXJC128B` (5) `[323]`-`[328,24]`,
+    ※8/※9);
+  - a dependent lookup that uses the `Y.` value only to fetch another row (前工程加工手順ｺｰﾄﾞ取得, 層No取得, 加工手順構成取得:
+    `PSJCO304` `[232]`, `PSJCO501` `GSJC501C` `[106]`/`[108]`, `PSJCO315` `[129]`);
+  - a `Y.` item that is a Label/Hidden/ReadOnly in Ⅴ, or not in Ⅴ at all (the latter is internal consistency: `PSJCO404`
+    `GSJC404A` `[368,26]`-`[374,26]`, rows that look copied from PSJCO403 — 要確認 there).
+  Measured 2026-12-07 on the 129 books: 318 `LIKE …(前方一致)` code rows (45 programs) against 73 `=` on screen search
+  inputs (25 programs: 48 TextBox in 20, 25 ComboBox in 9). As (sheet, item) lines: 29 中 and 6 要確認 on TextBoxes, 13
+  要確認 on ComboBoxes — 1-2 per affected book; the most are `PSJCO404` (6) and `PSJAO241`/`PSJAO501`/`PSJCO504` (3).
 
 **W6b — 結合の順序 (call-out).** Within one block (from its `参照ｴﾝﾃｨﾃｨ` to the next `参照ｴﾝﾃｨﾃｨ` at the
 same or a smaller column), read the `結合条件` labels **at the block's own column** in row order —
@@ -679,7 +734,7 @@ sheets, `agent-guide.md`) plus its **shape text** (I/O関連図 and other drawin
 `xl/drawings/drawingN.xml` for the sheet, struck runs dropped — map the sheet to its drawing as in check 13). Join a shape's
 runs and compare after removing line breaks, spaces and full/half-width differences in parentheses (`ﾛｯﾄ分割処理⏎(ｻﾌﾞﾌﾟﾛ)` is
 exact). Excluded:
-`表紙`, `改訂履歴`, `画面ｲﾒｰｼﾞ`, `詳細設計*`, and the revision margin (col ≥ 100 — not col 59: ﾁｪｯｸ処理設計書 keeps
+`表紙`, `改訂履歴`, `画面ｲﾒｰｼﾞ`, `詳細設計*`, sheets whose name contains 参考, and the revision margin (col ≥ 100 — not col 59: ﾁｪｯｸ処理設計書 keeps
 ﾁｪｯｸ詳細 in col 59 and ﾁｪｯｸ補足 in 86, and 更新条件表 side blocks run to 86). The program's **own** name in its header/表紙 is
 not this rule (`naming-standard-compliance`); its own Ⅴ．ﾌﾟﾛｸﾞﾗﾑ構成 row is, as e below.
 
@@ -1197,7 +1252,7 @@ extracts it with `_shared/scripts/extract_images.py <workbook> <scratch>/img --s
 read, put W17 under "not checked".
 
 - **Not findings:** gray (disabled) buttons, including a Button drawn as gray text without a frame (`PSJCO306`
-  `GSJC306A` 実績表項目, Ⅴ `[735,18]` = Button); unselected tab captions; anything on 画面ｲﾒｰｼﾞ sheets (not reviewed).
+  `GSJC306A` 実績表項目, Ⅴ `[735,18]` = Button); unselected tab captions; anything on 画面ｲﾒｰｼﾞ sheets (not reviewed) or on a sheet whose name contains 参考 (out of scope).
 
 Measured 2026-12-07:
 - Text: no design cell in the 129 books pairs 非活性 with a colour word or says 灰色文字.

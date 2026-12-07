@@ -74,13 +74,16 @@ sentences and phrases are in scope. In a typical program workbook, that means:
 - **Supporting sheets the spec relies on**: a sheet that is not a doc type in 表紙 Ⅱ but is cited from
   the spec (`【<sheet>】参照`, `「<sheet>」ｼｰﾄ参照`) or listed under 表紙 Ⅱ's その他設計書 — `PXJCO161`
   `計算ﾎﾞﾀﾝ押下時の計算方法` (cited by 機能定義書 `[999,5]` and `GXJC161B` `[1856,24]`; it held a real typo),
-  `PSJCO403` `自動ｾｯﾄの動き` (cited by `GSJC403A` `[1240,30]`). Grep the spec sheets for each extra sheet name.
+  `PSJCO403` `自動ｾｯﾄの動き` (cited by `GSJC403A` `[1240,30]`). Grep the spec sheets for each extra sheet name. A cited
+  sheet whose name contains 参考 stays out (`PSJCO306` `更新条件表(TSJCD107)` `[378,2]` 「(参考)移動処理ｲﾒｰｼﾞ」ｼｰﾄ参照,
+  `PXJCO130` `GXJC130A` `[279,3]`) — the 参考 rule wins.
 - **Designer memos right of the form** (画面設計書 cols ≥ 55, e.g. `GSJC403A` `[47,55]`): proofread them
   and use them as evidence of intent.
 
 **Out of scope**: `*画面ｲﾒｰｼﾞ*` sheets — the screen drawn in cells; only its agreement with the 画面設計書
-matters (`design-doc-internal-consistency` check 14), never its wording. (`《参考》画面項目遷移*` sheets *are*
-proofread.) Designer scratch sheets that are neither a doc type in 表紙 Ⅱ nor cited from the spec
+matters (`design-doc-internal-consistency` check 14), never its wording. Sheets whose name contains 参考
+(`《参考》画面項目遷移*`, `(参考)…` — out of scope for every check since 2026-12-07, `_shared/agent-guide.md`).
+Designer scratch sheets that are neither a doc type in 表紙 Ⅱ nor cited from the spec
 (PSJCO403's `数字を調整の流れ`, `検索SQL検証`, `資料`, the `…old` copies — the dump includes them; that
 they are left visible is `design-doc-formatting-consistency`'s call, not a typo); SQL text wherever it
 sits, including its `--` comments (GSJC403A `[281,54]` in Ⅲ, `[219,55]` — col 54 is otherwise the

@@ -90,7 +90,8 @@ whole file**. Sort every change into:
 - a change that answers a finding (most carry a margin memo `2026/12/4 ｺﾍﾞﾙｺKK 変更` at col ≥ DA);
 - **指摘以外の変更** — changes no finding asked for (other tickets, NCRN fixes, layout shifts). They are
   in scope for step 4: a change is a change, whoever asked for it;
-- noise: header dates (更新日/更新者), 表紙 改訂履歴 rows, margin memos themselves.
+- noise: header dates and names (作成日/更新日/作成者/更新者), 表紙 改訂履歴 rows, margin memos themselves, and any change
+  on a sheet whose name contains 参考 (out of scope, `_shared/agent-guide.md`).
 
 **Split the work** when the diff is large — 100 diff lines or more, or 3 or more sheets changed other
 than 表紙/headers (count neither `merge` lines nor sheets whose only change is the header date): one **判定** agent for step 3 and one **影響範囲** agent per group of changed sheets

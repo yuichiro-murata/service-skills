@@ -65,10 +65,18 @@ needed; `--hidden` because hidden sheets of the workbook under review are in sco
 skips them and records only their size). `design-doc-formatting-consistency` documents its own deliberate
 exception note. **`*画面ｲﾒｰｼﾞ*` sheets are dumped and are design content** (since v1.26.0): the screen drawn
 in cells, from which the 画面設計書's Ⅰ．画面ﾚｲｱｳﾄ picture is pasted. `design-doc-internal-consistency`
-checks 14 and 15 own them and the `《参考》画面項目遷移*` sheets; every other check leaves both alone unless
-its SKILL.md says otherwise. The cells outside the drawn screen, deleted screens and leftovers on a
-画面ｲﾒｰｼﾞ sheet are out of scope (designers' answer 2026-10-02 No.19 — "leftovers" here means stray cells
-on the sheet; a whole leftover *sheet* is the one-line rule below).
+check 14 owns them; every other check leaves them alone unless its SKILL.md says otherwise. The cells
+outside the drawn screen, deleted screens and leftovers on a 画面ｲﾒｰｼﾞ sheet are out of scope (designers'
+answer 2026-10-02 No.19 — "leftovers" here means stray cells on the sheet; a whole leftover *sheet* is the
+one-line rule below).
+
+**Sheets whose name contains 参考 are wholly out of scope** (`《参考》画面項目遷移*`, `(参考)…`,
+`【JAGUR】(参考)…`; my-review-skills チェック観点 「対象外のシート・範囲」, 20261019 ユーザー指示 PSJCB315; aligned
+2026-12-07). No check reads them — not the cross-reference checks, not the typo check, not the machine
+scans — and nothing found only there is reported, even when a spec sheet cites one for detail (`PSJCO306`
+`更新条件表(TSJCD107)` `[378,2]` 「(参考)移動処理ｲﾒｰｼﾞ」ｼｰﾄ参照, `PSJCO307`, `PXJCO130`). They may stay in the dump; a
+check that iterates over sheets skips them by name. Another sheet *referring* to one of them is judged on that sheet as
+usual. A separator sheet (`参考用→`, `JAGUR参考資料→`) is excluded itself; the sheets after it are judged by their own names.
 
 **Hidden sheets, rows and columns are in scope** (designers' answer 2026-10-06 No.95, adopted
 2026-10-16). The target dump includes hidden sheets (summary line ends `hidden`/`veryHidden`), and

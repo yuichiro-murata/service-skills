@@ -118,7 +118,7 @@ and so on; the routing table is in `_shared/agent-guide.md`), which is
    in the same finding (FSJC018: `[4,5]`=`画面ID`, `[4,57]`=`ﾌｧｲﾙID`). Flag any sheet whose workbook-level header
    contradicts the others in the same file. Exceptions: **表紙 has no header block** (its IDs sit in the
    body); a template with a single header copy (e.g. `ｽﾍﾟｰｼﾝｸﾞﾁｬｰﾄ`) skips the left/right comparison below.
-   **Not reviewed (designers' answer 2026-10-02 No.48/50/73-76/102, adopted 2026-10-19):** 表紙 Ⅲ．改訂履歴, the revision memos right of the form (wording and dates), and every sheet header's 作成日/更新日 are left to the designer's own check — do not report their values, their left/right copies, their order, or rows left incomplete. (A struck row with no revision memo at all is a different matter, not covered by this skill yet.) **Deliberately skip `詳細設計書` sheets
+   **Not reviewed (designers' answer 2026-10-02 No.48/50/73-76/102, adopted 2026-10-19):** 表紙 Ⅲ．改訂履歴, the revision memos right of the form (wording and dates), and every sheet header's 作成日/更新日 and 作成者/更新者 are left to the designer's own check — do not report their values, their left/right copies, their order, or rows left incomplete. (作成者/更新者 joined the list 2026-12-07, aligning with my-review-skills, which reviews only the header's IDs and names — チェック観点 「流用元・コピー元の ID が残っていないか」 — and leaves the rest to the designer. A struck row with no revision memo at all is a different matter: `design-doc-writing-rules` W13, 課題165-180.) **Deliberately skip `詳細設計書` sheets
    here** beyond their header rows (`[1-4,*]`) —  across every program reviewed with this skill's sibling
    `design-doc-internal-consistency` so far, 詳細設計書 has turned out to be a near-empty
    header-only sheet, so checking its header costs a full-sheet dump for essentially no chance of
@@ -138,21 +138,21 @@ and so on; the routing table is in `_shared/agent-guide.md`), which is
    with the header starting around column 5, and a second `2D`-labeled copy of the same header
    starting around column 57 — the same pairing exists for `3C`/`3D` on 画面設計書/ﾁｪｯｸ処理設計書/
    更新条件表/etc.). These two copies are meant to be identical but can drift independently of the
-   cross-sheet check above (the IDs and names only — 作成日/更新日 are not reviewed, see above). Extract both copies from
+   cross-sheet check above (the IDs and names only — 作成日/更新日 and 作成者/更新者 are not reviewed, see above). Extract both copies from
    every sheet's header rows (1-4; left labels at columns 5/29/41, right at 57/81/93, each value five
    columns to the right of its label), pair them label by label, and diff them in addition to the
    cross-sheet diff.
 
    **Report a left/right difference only when the copies contradict** — two different non-`-`
    values for one label. A `-` (or empty) copy beside a filled one is template-level drift, not a
-   per-sheet defect (~182 PHASE2 sheet pairs show the `-` pattern — counted while header dates were still
-   compared; re-count 作成者/更新者 before quoting a figure), and the orchestrator's Step 3.5 rule 2 withdraws such findings. Summarise it as
-   **one 低 line per workbook** (PSJCO403: FSJC019/020 right-copy 作成者 `-`). List the
+   per-sheet defect (~182 PHASE2 sheet pairs showed the `-` pattern when dates and 作成者/更新者 were still
+   compared; re-count over the ID/name labels before quoting a figure), and the orchestrator's Step 3.5 rule 2 withdraws such findings. Summarise it as
+   **one 低 line per workbook** (right copies reading `-` for an ID or name label). List the
    contradicting sheets of one workbook in a single finding grouped by pattern, not one per sheet.
    This check owns both the contradictions and the drift line; `design-doc-formatting-consistency`
-   reports them only when this check is not in the run. A contradiction in 作成者/更新者 is 低 bookkeeping;
-   作成日/更新日 are not compared at all. Contradictions in 機能ID, ﾌﾟﾛｸﾞﾗﾑID or 画面ID keep the severity given
-   above.
+   reports them only when this check is not in the run. 作成日/更新日 and 作成者/更新者 are not compared at all
+   (PSJCO403's ﾌｧｲﾙ出力仕様書(FSJC019) right-copy 作成者 `-` `[4,86]` is no longer reported). Contradictions in 機能ID, ﾌﾟﾛｸﾞﾗﾑID or
+   画面ID keep the severity given above.
 
    **Header IDs against the workbook itself** (my-review-skills 〔PH2-49・82・101・423・467・741・870・953〕, adopted
    2026-10-28; measured over the 121 工程管理 books: 95 cells in 16 books). The cross-sheet diff above cannot see a
