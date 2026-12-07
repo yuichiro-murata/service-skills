@@ -1,6 +1,6 @@
 ---
 name: update-condition-completeness
-description: Check a program's 更新条件表(<TableID>) sheets against the table's ﾃｰﾌﾞﾙﾚｲｱｳﾄ: every column present in order (C1), notnull columns set on INSERT (C2), primary keys set on INSERT and [KEY] on UPDATE/DELETE (C3), 共通項目 conventions (登録者/登録日時 INSERT only, 更新者/更新日時, 排他ﾌﾗｸﾞ, 更新ﾌﾟﾛｸﾞﾗﾑID) (C4), optimistic lock specified (C5), 更新条件 trigger matching a real screen event (C6), ①②… sources defined (C7), ｼｽﾃﾑ日時 format notes (C8), 更新概要「①画面(画面ID)、②ﾛｸﾞｲﾝ情報」(C9), and 「※DELETE→INSERT」 noted on a delete-then-insert block (C10). Asks whether the UPDATE/INSERT/DELETE spec is complete enough to code from — not whether a column exists (xlsx-db-column-check) or the table is declared (design-doc-io-table-check). Use when the user asks to check 更新条件表 completeness, NOT NULL/主キー/共通項目の設定漏れ or ｼｽﾃﾑ日時の書式注記漏れ. For a full REV without named checks the entry point is `rev-program-review`; run this standalone only when selected there or asked for by name.
+description: Check a program's 更新条件表(<TableID>) sheets against the table's ﾃｰﾌﾞﾙﾚｲｱｳﾄ: every column present in order (C1), notnull columns set on INSERT (C2), primary keys set on INSERT and [KEY] on UPDATE/DELETE (C3), 共通項目 conventions (登録者/登録日時 INSERT only, 更新者/更新日時, 排他ﾌﾗｸﾞ, 更新ﾌﾟﾛｸﾞﾗﾑID) (C4), optimistic lock specified (C5), 更新条件 trigger matching a real screen event (C6), ①②… sources defined (C7), ｼｽﾃﾑ日時 format notes (C8), 更新概要「①画面(画面ID)、②ﾛｸﾞｲﾝ情報」(C9), 「※DELETE→INSERT」 noted on a delete-then-insert block (C10), rows of one event colliding on the table's unique index — import/list rows without an in-input duplicate check, two INSERTs from one source row (C11), and a duplicate/existence check that catches the rows the same event's DELETE→INSERT would clear, blocking a re-run (C12). Asks whether the UPDATE/INSERT/DELETE spec is complete enough to code from — not whether a column exists (xlsx-db-column-check) or the table is declared (design-doc-io-table-check). Use when the user asks to check 更新条件表 completeness, NOT NULL/主キー/共通項目の設定漏れ, ｼｽﾃﾑ日時の書式注記漏れ or ユニークキーの重複. For a full REV without named checks the entry point is `rev-program-review`; run this standalone only when selected there or asked for by name.
 ---
 
 # update-condition-completeness
@@ -142,6 +142,11 @@ The layout sheet's header is at row 7 and the columns this check needs are:
 | 28-35 | `I01`…`I08` | index membership — the digit in the cell is that column's position within the index |
 | 36 | `default` | a DB-side default, relevant to C2 |
 | 38 | `notnull` | `Y` = NOT NULL |
+
+The positions from 28 on are the common case, not a rule: **find `I01`…`Inn`, `default` and `notnull` by
+their header text in row 7.** A layout with more indexes pushes the rest right — `TXJCM006` PH2 has
+`I01`-`I11` with `default` at 39 and `notnull` at 41, `TXJCM008` PH2 `default` 38 / `notnull` 40 (2026-12-07);
+read at fixed positions, `notnull` comes from the wrong column and C2 is silently wrong.
 
 - **The column list ends at the first empty 項目名 or at `＜ｲﾝﾃﾞｯｸｽ情報＞`.** Numbered blank rows often
   follow the last column (`TXJCD404` Nos 43-48, `TXJCM057` Nos 41-51, `TSJCA057` Nos 44-45); counted as
@@ -442,10 +447,75 @@ line in its 更新概要 cell: `PXJCO128` `更新条件表(TXJAM100)` `[9,16]` `
 
 Measured 2026-11-11 over the 122 工程管理 books: 176 blocks have a DELETE and an INSERT column; 35 note it in
 更新概要, 96 in 更新条件 only (4 of them on hidden sheets), 6 through a `※n` note (`PSJAO401` `TXJAM025WF`/`026WF`/
-`027WF`, `PXJCO192` `TSJCM139WF`/`TXJAM025WF`/`TXJCM838WF`), 39 nowhere — 12 of those are `TXJAM100`, about 8 run on
+`027WF`, `PXJCO192` `TSJCM139WF`/`TXJAM025WF`/`TXJCM838WF`), 39 nowhere — 12 of those are `TXJAM100` (2026-12-07: 9 of
+the 40 `TXJAM100` sheets still write it nowhere; the 31 others, `PSJCO307`/`308` included, do), about 8 run on
 separate triggers, the remaining ~19 (e.g. `PSJCO606` `TSJCD428` `[49]`/`[83]`, `PSJCO404` `TSJCD401` `[14]`,
 `PSJCO607` `TSJAM402` `[14]`, `PSJCO311` `TSJCD010` `[46]`) are findings. Report one line per sheet (blocks listed); on a hidden
 sheet follow the hidden-sheet rule.
+
+**C11 — rows one event inserts must differ on the unique index — 中.** (my-review-skills 担当B 「結合で行が増えないか
+（主キー）」 and its PSJCB301 review, 2026-12-07; the PSJCO301 follow-up the same day.) C3 asks whether the key is *set*;
+this asks whether the rows of one event can *collide* on it. For each INSERT on a table with a unique index —
+`PRIMARY KEY I01`, `ﾕﾆｰｸｷｰ I01`, or a `ﾕﾆｰｸｲﾝﾃﾞｯｸｽ Inn` label (step 2: `ﾕﾆｰｸｷｰ 無し` + `ﾕﾆｰｸｲﾝﾃﾞｯｸｽ I01` is no
+*primary* key for C3 but still a unique index here; in a script, match the NFKC form ユニークインデックス) — sort each
+index column's value by its source: **fixed for the event** (ﾛｸﾞｲﾝ情報, a screen header item, ﾊﾟﾗﾒｰﾀ, a literal, and
+**ｼｽﾃﾑ日時** — one transaction's time, so it tells no rows apart even in a TIMESTAMP column) or **per row** (`(1-N)`, a
+file row, a list row, a 件数分 loop). Trace a `③` read from a table this event has just inserted back to what it copied
+(`PSJCO306` ③TXJCD102 / ③TXJCM008 are copies of ①); for a value re-read after this event's updates (③移動ﾛｯﾄ(最新)),
+compare the value each INSERT sees (`TSJCA006` gets 状態 21 and 22 — distinct). A NULL-able column or a `"-"` filler
+does not tell rows apart (`"-"` = `"-"`). When the event inserts more than one row, the per-row columns alone must tell
+the rows apart:
+- **Rows from an import file or a user-entered list.** Look for a check in the ﾁｪｯｸ処理設計書 that rejects two input
+  rows with the same per-row index values (「取込ﾌｧｲﾙ内に管理No・工程ｺｰﾄﾞが同一の行が複数ある場合ｴﾗｰ」), or a per-row
+  column that is unique by construction (行No, a 連番/SEQ the program numbers). Neither → 中/要確認: two such rows reach
+  the INSERT and fail on the index — a DB error, not an error-list line. `PSJCO301` `更新条件表(TSJCV016)`
+  (2026-12-07): I01 = 会社ｺｰﾄﾞ・部門GRP・作業者ｺｰﾄﾞ・管理No・工程ｺｰﾄﾞ (`TSJCV016_実績取込ﾄﾗﾝ.xlsx` `AB8`/`AB16`/`AB19`-`AB21`),
+  作業者ｺｰﾄﾞ = ﾛｸﾞｲﾝ情報 on every row (`R72`); the only duplicate check (ﾁｪｯｸ No.8 `BG19`) compares with rows already in
+  the table, No.81 (`N102`) compares 管理No + 着手日時 + 完了日時 only, and No.24 (`N35`) allows a row with only 着手 or
+  only 完了 — so 着手 and 完了 written on two rows of one 管理No/工程 collide.
+- **Two INSERTs from one source row** — two operation columns or two blocks of the same table on one trigger (着手 and 完了
+  histories, before/after rows). When the blocks are gated by other updates (「作業着手を更新した場合のみ」), take the
+  combinations that run together from the 機能定義書 Ⅳ branch table. Compare their values column by column over the
+  index: when every index column can take the same value in both (no discriminator such as 着完区分 in the index), name
+  the case — 中/要確認, 中 when it happens on every run. `PSJCO306` `更新条件表(TXJCA317)` (validation, 2026-12-07; the
+  open 指摘 5-7): `@14` 着手 (`P12`) with `@142` (`P140`) or `@271` (`P269`) on one 入炉 — every I01 column is ① or
+  ｼｽﾃﾑ日時 (`R26`-`R61` / `R154`-`R189` / `R283`-`R318`), so the first 入炉 of a lot collides by design. `PSJCB301`
+  `更新条件表(TXJCA317)` (my-review, 2026-12-07): one imported row inserts a 着手 row (`R28`/`R39`/`R61`) and a 完了 row
+  (`R158`/`R169`/`R191`); I01 (会社・部門GRP・管理No・枝番・工程ｺｰﾄﾞ・作業者ｺｰﾄﾞ・資源ｺｰﾄﾞ・作業日時) has no 着完区分, so
+  着手作業者 = 完了作業者 with 着手日時 = 完了日時 gives two identical keys, and the importer's checks no longer forbid it
+  (`PSJCO301` `N102` relaxed by NCRN-10884, 2026-12-02).
+- **A counter restarted per event** — 「1回の処理毎に1～連番」 in an index column whose other columns repeat on the next
+  run (same day, same G1): the second run's rows collide with the first's — 中/要確認 (`PSJCO405` `TSJCD404` `R29` SEQ
+  with 出荷日 by day, `R28`, and 出荷 more than once a day intended). A MAX(SEQ)+1 or a sequence is safe.
+- **Rows from a query keyed on part of its source's key** — the per-row columns drop a key column (枝番), or a join is
+  not on the target's full key (no ﾌｪｰｽﾞID against a key that has it): look for GROUP BY / DISTINCT or a business
+  note (「同一管理Noで枝番違いが共存する事は無い為」); none → 低/要確認 (`PSJCO405` `TSJCD400` `@14`/`@61`).
+- **Rows already in the table**: an INSERT reached by a 「存在しない場合」 test or a duplicate check on fewer columns than
+  the index can still meet an existing row — name the missing columns, 中/要確認.
+- **Not findings:** rows copied from a query whose per-row columns are that source's own key (unique by inheritance); a
+  DELETE→INSERT that rewrites the same key set it deleted; MAX+1 / sequence values the program numbers; an upsert or an
+  「未登録の場合」 INSERT processed row by row whose existence test covers every index column; a list unique by
+  construction (a DISTINCT master list × calendar days, `PSJCO405` `GSJC405B` G2/G3). A withdrawn hidden sheet gets the
+  hidden-sheet line only. Validation 2026-12-07 (`PSJCB301`, `PSJCO306`, `PSJCO405`): 31 INSERT blocks on unique-indexed
+  tables, 4 findings over 7 blocks (also `PSJCO405` `TSJCD401` `@14` and `TSJCD400` `@316`, imports without an in-file
+  duplicate check), 21 clean for the reasons above.
+
+**C12 — a check against rows the same event deletes before inserting — 高/要確認.** (PSJCO301 follow-up, 2026-12-07.)
+When an event's ﾁｪｯｸ処理 looks for existing rows of a table (a duplicate or existence check: 「既に…で登録されています」)
+and the same event later rewrites that table by DELETE→INSERT, compare the check's condition with the DELETE's `[KEY]`:
+the rows the check can match **and** the DELETE would remove are the event's own previous rows. The check must exclude
+them (`AND <table>.<DELETE key column> <> <its value>`), or re-running the same input always fails — a re-registration,
+a retry after a failed batch. `PSJCO301`: ﾁｪｯｸ No.8 `BG19` checks 実績取込ﾄﾗﾝ by 会社ｺｰﾄﾞ・部門GRP・管理No・工程ｺｰﾄﾞ; the
+DELETE (`R15`-`R26`, `[KEY]` 会社ｺｰﾄﾞ・部門GRP・作業者ｺｰﾄﾞ = ﾛｸﾞｲﾝ情報, `B49` 「※INSERT処理の前に1度だけ実行する」) clears
+the login user's leftovers that No.2 lets through on purpose (`BG12`; `CH12` 「ﾊﾞｯﾁが異常終了してﾃﾞｰﾀが残った場合等に
+上書きできるよう、ｴﾗｰではなく警告とする」); No.8 runs after [続行] (`C13`) and before the DELETE, so those leftovers
+always hit it and the re-import the warning was written for is impossible. Report it naming the check, the DELETE and
+the note that shows the intent; when a note says only other users' rows can be there by design, drop it. This needs the
+ﾁｪｯｸ処理設計書 as well as the 更新条件表 — read the heading block of the screen that owns the trigger button (a
+sub-screen's button has its own ﾁｪｯｸ sheet: `PSJCO306` `GSJC306B`). Not findings: a check and a DELETE on exclusive
+partitions (`GSJC306B` No.5 `N21` reads the 移動元 資源, the DELETE clears the 移動先's, No.2 `N12` forbids 移動先 = 移動元).
+An **排他ﾁｪｯｸ** hit by the event's own previous commit (the screen is not re-searched after the import, so the stored
+排他ﾌﾗｸﾞ is stale: `PSJCO405` `GSJC405B` No.16 `N54`, Ⅳ No.8 `X216`) — 低 when a re-search clears it, 高 when nothing does.
 
 ### 5. Verify before reporting
 

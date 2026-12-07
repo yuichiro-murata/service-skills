@@ -112,7 +112,13 @@ dump. Export the finished range to PNG and actually look at it: `Range.CopyPictu
 `Chart.Export(path,"PNG")` — the `Activate()` is required, without it the export writes a ~2.7KB
 blank image that looks like a successful write. Split a long list into 2-3 ranges so the text stays
 legible. PDF export works too but this machine has no `pdftoppm`/PyMuPDF, so a PDF cannot be viewed
-back — PNG is the only route that closes the loop.
+back — PNG is the only route that closes the loop. Cylance blocks `.ps1` files (exit 34, 「Cylance Script
+Control has blocked PowerShell」); from Python, `win32com.client.DispatchEx("Excel.Application")` starts a
+private instance and the same calls render a 5-row list in about 8 s (2026-12-07). Its EXCEL process can
+outlive `Quit()`: note the EXCEL PIDs before starting, and stop only the new one — never another.
+
+**The series' own layout wins over the widths below** when a follow-up list copies a returned list: the
+焼成入炉入力 series has 備考 (M) at 50, not the 26 measured here.
 
 **When COM is unavailable** (the user's Excel is open and the PID guard aborts, or COM keeps dying):
 build the workbook with openpyxl to the same layout — write 指摘ID and dates as text, set fills,

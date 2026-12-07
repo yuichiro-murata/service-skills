@@ -2,7 +2,7 @@
 name: design-doc-internal-consistency
 description: Review one program's design-doc set (機能定義書/画面設計書/ﾁｪｯｸ処理設計書/更新条件表) for internal cross-reference consistency: events vs the processing overview, response/screen-item/message IDs registered (and no other subsystem's message IDs), Ⅳ message text vs its ID, layout/Ⅴ/Ⅵ agreeing (Hidden items in Ⅵ, item order, ○/〇, yyyy/MM/dd), exclusive control, process/check order vs buttons, 区分名称 and in-text references resolving, pasted pictures and the 画面ｲﾒｰｼﾞ/《参考》画面項目遷移 sheets vs the design, copies edited on one side only, 必須/文字種 checks vs Ⅴ, sub-program/transition parameters vs the callee (including arguments the callee never uses, empty values for
 mandatory arguments, and decisions made on both sides), calls to and data shared with the XJC_ｼｽﾃﾑ共通設計書 common
-processes, per-区分 control tables vs the 更新条件表, Ⅴ's per-event value lines vs Ⅳ's events, Ⅴ list orders and enumerations vs Ⅲ, and 権限ﾁｪｯｸ on DB-updating events (present, No.1). Not the Ⅲ．入出力定義 check nor the self-check writing rules. Use when the user asks to レビュー/REV a 機能定義書 or 画面設計書 or whether it is internally consistent; for a full REV the entry point is `rev-program-review`.
+processes, per-区分 control tables vs the 更新条件表, Ⅴ's per-event value lines vs Ⅳ's events, Ⅴ list orders and enumerations vs Ⅲ, 権限ﾁｪｯｸ on DB-updating events (present, No.1), what each processing-overview step states (target rows, exclusions, error handling) vs the detailed sheets, and whether a reference's target can be computed where the reference sits (a template header keyed on file rows). Not the Ⅲ．入出力定義 check nor the self-check writing rules. Use when the user asks to レビュー/REV a 機能定義書 or 画面設計書 or whether it is internally consistent; for a full REV the entry point is `rev-program-review`.
 ---
 
 # design-doc-internal-consistency
@@ -65,6 +65,7 @@ exact sheet/cell for every finding so it's actionable.
    `PXJCO125` `画面設計書(GXJC125A)` `[415]`/`[417]`/`[418]`. A zoom button (`作業場ｽﾞｰﾑ` `[416]`) is a
    ﾎﾞﾀﾝ押下 event, but process overviews routinely leave zooms out: report a missing one as 低/要確認.
    Pagination buttons (next/prev page, `PXJCO161` `GXJC161A` `[786]`/`[787]`) get the same 低 treatment.
+   Whether what a paired step says (target rows, exclusions, error handling) agrees with the event is check 24.
 
 2. **3-5 — Response definitions registered.**
    If 機能定義書 "Ⅶ．ﾚｽﾎﾟﾝｽ定義" defines anything beyond "※ｼｽﾃﾑ共通設計書.ﾚｽﾎﾟﾝｽ 参照", confirm it's
@@ -576,7 +577,7 @@ every verdict; counts and examples are one snapshot.
 
     **Other in-text references (adopted 2026-10-17 from my-review-skills 「本文中の参照」「注記の※n」「参照名」, PH2-424…681,
     PH2-457…1365, 課題1614/1621).** Besides 【更新条件表(ID) section】, every pointer written in the text must land on
-    something live. Compare after NFKC (apply it to your patterns too: `Ⅱ`→`II`, `ﾎﾞﾀﾝ`→`ボタン`), stripping whitespace and
+    something live (whether a landed pointer's target can be computed where the pointer sits is check 25). Compare after NFKC (apply it to your patterns too: `Ⅱ`→`II`, `ﾎﾞﾀﾝ`→`ボタン`), stripping whitespace and
     a trailing 参照. Measured 2026-10-17 on the 122 工程管理 PHASE1-3 books.
     - **Sheet pointers** `【画面設計書|ﾁｪｯｸ処理設計書|機能定義書|ﾌｧｲﾙ出力仕様書|帳票設計書(ID) …】` and `画面設計書(ID).Ⅲ…(n)` /
       `ﾁｪｯｸ処理設計書(ID).Ⅱ…(n)`: the sheet must exist (a variant sheet `GSJA241B-基本情報`, `帳票設計書(RXJA003)_ﾃﾝﾌﾟﾚｰﾄ未登録時`
@@ -1359,6 +1360,95 @@ and 610 更新条件表 sheets, live text). Re-derive every verdict; the cells a
       `PXJCO163` `GXJC163A` `[10,106]` 「NCRN-6535(共通項目取得.操作権限(作業者ｺｰﾄﾞ)に変更)」). Flag it only beside
       `ﾛｸﾞｲﾝ(情報).作業者ｺｰﾄﾞ`, wherever it sits in the note (`操作権限 (作業者ｺｰﾄﾞ).更新権限ﾌﾗｸﾞ参照`): `PSJCO203` `GSJC203A`
       `[18,59]`/`[75,59]` — the corpus's two, one line for the sheet (`[75,105]` records an edit, NCRN-9601, that kept it).
+
+24. **機能処理概要 (Ⅳ) ↔ 画面設計書 Ⅳ / ﾁｪｯｸ処理設計書 / 更新条件表 — what a step says, not only that it exists**
+    (my-review-skills シート間の突き合わせ 「機能処理概要（Ⅳ）の各処理 ↔ ﾁｪｯｸ処理設計書の【○○押下時】・画面設計書 Ⅳ のｲﾍﾞﾝﾄ …
+    処理があるかだけでなく、条件・対象の差（対象の行の限定、除外の注記（※n）、ｴﾗｰ時に後続を止めるか・ﾛｰﾙﾊﾞｯｸするか）が同じか。
+    複製した処理の注記が片方だけにないか」 〔20261012 PXJCO124〕; adopted 2026-12-07). Check 1 pairs each event with a
+    step. For each pair, compare what the step **states** with the event's 画面 Ⅳ 処理内容, its ﾁｪｯｸ処理 heading block and
+    the 更新条件 of the tables it writes (every block of that table on the trigger — `PSJCO404` `TSJCD401` has two): (a)
+    the rows it acts on (選択行 / 全行 / 入力行 / ｴﾗｰにならなかった行 / a 区分); (b) an exclusion the step writes as `※n` that
+    none of 更新条件 / ﾁｪｯｸ / 画面 Ⅳ implements — 中 (`PSJCO306` 機能定義書 `F163` 「※焼成用のﾀﾞﾐｰ管理Noの場合は、①のみ
+    更新」: no 更新条件 of the 11 tables carries it); a ※ of the details that the step leaves out is summarising, not a
+    finding; (c) what an error or warning does — stop the event, skip the row, roll back, continue on [続行]; a step
+    filing an update under 「無条件で更新」 while its 更新条件 runs only 「ﾜｰﾆﾝｸﾞとなり、続行した場合」 is 要確認 (`PSJCO306`
+    `F159` ⑪ vs `TSJCD111` `P12`); (d) processing written twice — 実行時 and 再印刷時 帳票出力, 新規/ｺﾋﾟｰ登録, G4/G5, a
+    ﾁｪｯｸ heading for one area only — with a note on one copy only (an exclusion, an argument note such as 「NULLの場合は
+    "0"を設定」): 中, but 要確認 for a 再印刷 copy, which may drop the note on purpose (`PXJCO124` ※1 流用除外 `E199`/`E255`
+    under 実行時 only); (e) **what the event does** — the step and the details name different processing: a transition
+    to a sub-screen against a direct import (`PSJCO404` `D99` vs 画面 ※11), DELETE of the table against a 取消 of other
+    tables (`D151`/`TSJCD400` `P140` vs 画面 ※10 「取消ﾎﾞﾀﾝ押下処理」) — in `PSJCO404` both because 画面 Ⅳ is still
+    PSJCO403's (the mid-copy rule below), elsewhere a finding of its own. Report a contradiction 中 (要確認 when the wording
+    can be read both ways), naming both cells. **When the writes are delegated** to a ｻﾌﾞﾌﾟﾛ (no 更新条件表, `PXJCO124`),
+    compare against the call block in 機能定義書 Ⅳ (its arguments and notes); the ｻﾌﾞﾌﾟﾛ's own book is outside this check.
+    **A book mid-copy** — 画面 Ⅳ / ﾁｪｯｸ still another program's (their IDs name the source, `PSJCO404` showing `GSJC403A`)
+    — gets one 流用残り line naming the source, not one line per pair.
+    - **Not a finding: the standard gate left unstated.** Measured 2026-12-07 on the 118 visible 機能定義書 sheets of the
+      工程管理 PHASE1-3 books: 820 update lines in Ⅳ, 702 state no condition at all — 「・更新ﾎﾞﾀﾝ押下時、ﾁｪｯｸ処理後、DBに
+      更新を行う。【ﾁｪｯｸ処理設計書(GSJA241B)】参照」 (`PSJAO241` `[144]`) is the house form; among the online screens only
+      `PSJAO401` `[302]` writes the warning gate. The step names the processing; 画面 Ⅳ, the ﾁｪｯｸ処理 heading
+      (「上記ﾁｪｯｸ処理でｴﾗｰが1件もなかった場合」) and the 更新条件 carry the gate. So 「ﾁｪｯｸ処理後、DB更新処理を行う」 beside
+      detail sheets that stop on the first error is the convention, not a gap (`PSJCO301` 機能定義書 `D57`: my-review raised
+      it on 2026-12-07 as 低/要確認 after the 更新概要 gained the gate — not reported here). This exclusion covers the
+      **stop-on-error gate only**: when the step is silent but the detail sheets contradict each other on (a)–(c) — 画面
+      Ⅳ 「選択された行」 against a ﾁｪｯｸ that validates 「入力行」 with no 選択必須 (`PXJCO124` `T818` vs `A78`/`N110`), an
+      一時保存 whose 画面 Ⅳ, ﾁｪｯｸ and 更新条件 each pick other rows — report it 中 all the same, naming the cells.
+    - **A finding: the step states something the details contradict.** Ⅳ 「ｴﾗｰにならなかったﾃﾞｰﾀで更新する」 (partial
+      update) while 画面 Ⅳ abandons the whole file on any error (`PSJCO301` 画面設計書 `T37` still shows that sentence
+      struck, the old design); Ⅳ 「選択された行を対象に」 while the 更新条件 updates every row of the 管理No; Ⅳ 「ｴﾗｰが発生した
+      場合は全ての更新処理をﾛｰﾙﾊﾞｯｸする」 (`PSJAO601` `[100]`) — then the detail sheets must not commit per row; a ※ exclusion
+      under 実行時 帳票出力 but not under 再印刷時. Candidates are the lines that carry a condition word — 場合 / 対象 /
+      のみ / 以外 / 除く / ﾛｰﾙﾊﾞｯｸ / 中断 / ｽｷｯﾌﾟ (118 of the 820 Ⅳ lines carry one) and 選択 / 全行 / 入力されている / 該当 /
+      続行 — in Ⅳ, in 画面 Ⅳ 処理内容 and in the ﾁｪｯｸ headings' notes; skip item-name columns (a ｻﾌﾞﾌﾟﾛ
+      argument 「対象不良内容」 is a name, not a condition). The words find candidates; the 2026-12-07 validation's real
+      hits came as often from reading 画面 Ⅳ against the ﾁｪｯｸ heading, so read every update event's three sheets.
+
+25. **A reference must be usable where it is used — the target's inputs exist at that point** (from the PSJCO301
+    follow-up, 2026-12-07: my-review's 再チェック found it by tracing a changed ※n; `rev-followup-check` step 3).
+    Check 12 makes every pointer land on a live target. This asks the next question for a pointer to an
+    **acquisition** — a Ⅱ．ﾁｪｯｸ処理詳細 (n), a Ⅲ．画面表示仕様 (n), a 共通項目取得 item, a 共通ｺｰﾄﾞﾏｽﾀ lookup, a note
+    「…の場合」 on a fetched value: can the target's keys be built where the pointer sits? Read the target's 取得条件 /
+    ｷｰ: every `X.<item>` whose X its 参照ｴﾝﾃｨﾃｨ defines as a file, a screen area, a list row, ﾊﾟﾗﾒｰﾀ or ﾛｸﾞｲﾝ情報 must
+    exist in the pointer's context.
+    - **Output before the data exists** — a template or 0件 header (ﾌｧｲﾙ出力仕様書 Ⅱ 「0件出力 あり ※ﾃﾝﾌﾟﾚｰﾄﾌｧｲﾙのため
+      ﾃﾞｰﾀ部の出力なし」), 起動時 / 初期表示 before 検索, 画面ｸﾘｱ: a target keyed on imported rows, list rows or search
+      results cannot be built there. `PSJCO301` `ﾌｧｲﾙ出力仕様書(FSJC002)` `E54` 「※2.勤務帯必須ﾁｪｯｸｴﾗｰﾚﾍﾞﾙ="2"の場合"*"を
+      付加して出力する【ﾁｪｯｸ処理設計書(GSJC301A).Ⅱ．ﾁｪｯｸ処理詳細.(3)参照】」 (header item `W36`): (3) is keyed on
+      `X.工程ｺｰﾄﾞの先頭5桁` (`AA178`) and `X.作業場ｺｰﾄﾞ` (`AA179`) with X = 実績取込ﾌｧｲﾙ (`M167`), and the template is
+      written by the 取込ﾌｧｲﾙﾀﾞｳﾝﾛｰﾄﾞ button with no file and no 工程/作業場 on the screen — 中, 確定.
+    - **One value where the target gives one per row** — a ﾍｯﾀﾞｰ line, a title, a single label fed by a target keyed per
+      detail row (the same ※2: the level varies by 工程×作業場 — `02.共通ｺｰﾄﾞﾏｽﾀ設定値_工程管理.xlsx` 【SJC】 SJC/83 rows
+      796-798 — and the template has one header).
+    - **A key built on another area or row than the pointer's** — a block reused from another event or program whose
+      X is a screen area or ﾊﾟﾗﾒｰﾀ this screen does not have (`PSJCO404` 画面 ※2 → Ⅲ(5) keyed on GSJC403A's G1
+      items; `FSJC024` `AB42` Y.協力会社分工場ｺｰﾄﾞ from PSJCOB07), or a check of one area pointing at the acquisition
+      keyed on another area the screen does have (`PXJCO124` ﾁｪｯｸ G5 block `N119`/`BG119`-`BG121` → Ⅲ(5), keyed on
+      `Y.G4)振向元管理No(1-N)` `AB239`; G5's rows come from (21)).
+    - **The reverse** — a target keyed on one screen value where the screen has only per-row values (`PXJCO124` ﾁｪｯｸ Ⅱ(6)
+      `D338` 「画面.層No」, 層No exists only as G4/G5 (1-N)); a single ｻﾌﾞﾌﾟﾛ argument fed with a list or per-row value
+      (`U149` 「(3)で取得された振向先管理No」, (3) returning a 処理結果ﾘｽﾄ[1-N]) — 要確認.
+    - **A return value that may not exist or exist twice** — a pointer to 「…ﾁｪｯｸの戻り値」 of a check that runs only in
+      some modes, or twice in one event: which call's value, and what when it did not run (`PSJCO306` `E128`/`F577`
+      加工期限ﾁｪｯｸ, No.24 and No.25 both running for a one-ｻﾔ 管理No) — 要確認.
+    - **The data source of an output column** counts as a pointer: 「①画面(GSJC403A)」 as the source of a ﾌｧｲﾙ出力
+      明細 on GSJC404A's screen (`PSJCO404` `FSJC019` `K94`).
+    - **Not this check:** an alias named wrongly whose value exists (Z.ﾒﾆｭｰﾊﾟﾗﾒｰﾀ written with Z = ﾛｸﾞｲﾝ情報 — check
+      12); a key literal with the wrong value (`"GSJC403A"`, a fixed `"B6"` where the caller passes the 事業所ｺｰﾄﾞ —
+      report it 要確認 under check 12 as a wrong value, not as an unusable pointer). For a 共通項目取得 target, judge from
+      the arguments the caller writes against the item's argument list (05.ｼｽﾃﾑ共通設計書); when you did not open it,
+      say so (未確認) rather than guess.
+    - **A copied block counts once**: when one copy-leftover makes several pointers unusable (`PSJCO404` Ⅲ(5), `FSJC019`
+      / `FSJC020` / `FSJC024` all from GSJC403A / PSJCOB07), one line per copied block naming the source.
+    - A fallback written in the target (「※取得できない場合は"0"として扱う」, `PSJCO301` `C165`) does not rescue it:
+      applied literally it makes the pointer's condition never (or always) true — say which in the finding.
+    Report 中 (確定 when the input provably cannot exist, 要確認 when its availability is unclear). The fix gives the
+    pointer's context an acquisition of its own (keys it has, and what to do when nothing is found) or drops the
+    dependency (`PSJCO301`: drop ※2 and write ※1 as 「ﾏｽﾀ設定によらず常に必須の項目」). Template outputs are rare —
+    measured 2026-12-07 across every WG: `PSJCO301` `FSJC002`, `PSJCO404` `FSJC018` (literal-only header, nothing to
+    check) and two 受注出荷 Excel templates (`PXJBO246`, `PXJBO248`) — so most hits come from the other contexts; this is a
+    reading rule, not a scan. Validation the same day (`PSJCO404`, `PSJCO306`, `PXJCO124`, ~105 pointers) found 確定
+    findings in two of the three books, all in 起動時 / ﾁｪｯｸ / ﾌｧｲﾙ出力 contexts; a fallback 「入力されていた場合のみ」
+    on a key the screen lacks makes the condition **never** apply and the output unfiltered (`PSJCO404` `FSJC020` `D53`).
 
 **Hidden leftovers.** This check also writes the one 【非表示】 要確認 line for every leftover/withdrawn hidden sheet
 other than 更新条件表 / 帳票設計書 / ﾌｧｲﾙ仕様書 (画面設計書, ﾁｪｯｸ処理設計書, 機能定義書, 画面ｲﾒｰｼﾞ, scratch copies — the

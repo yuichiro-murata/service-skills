@@ -14,11 +14,11 @@ wanted two wastes a lot of time and tokens. Ask first, then run only what was se
 
 | # | skill | what it checks |
 |---|-------|----------------|
-| 1 | `design-doc-internal-consistency` | 内部相互参照（ｲﾍﾞﾝﾄ⇔処理概要、ﾚｽﾎﾟﾝｽ/画面項目ID/ﾁｪｯｸID登録、他ｻﾌﾞｼｽﾃﾑのﾒｯｾｰｼﾞID、画面3点一致（Hidden項目のⅥ記載を含む）、排他制御）＋処理/ﾁｪｯｸ順⇔ﾎﾞﾀﾝ順、区分名称の09.区分名称突合、画面ｲﾒｰｼﾞ・《参考》画面項目遷移ｼｰﾄ⇔画面設計書、本文中の参照・※n、複製の片側修正、必須/文字種ﾁｪｯｸ⇔Ⅴ、ｻﾌﾞﾌﾟﾛ引数・遷移ﾊﾟﾗﾒｰﾀ（未使用引数・空値と省略不可・判定の重複を含む）、XJC_共通処理との照合、区分別制御表、Ⅴのｲﾍﾞﾝﾄ別値とⅣ、ﾘｽﾄの並び・列挙の順とⅢ、権限ﾁｪｯｸ（更新ｲﾍﾞﾝﾄ・No.1） |
+| 1 | `design-doc-internal-consistency` | 内部相互参照（ｲﾍﾞﾝﾄ⇔処理概要、ﾚｽﾎﾟﾝｽ/画面項目ID/ﾁｪｯｸID登録、他ｻﾌﾞｼｽﾃﾑのﾒｯｾｰｼﾞID、画面3点一致（Hidden項目のⅥ記載を含む）、排他制御）＋処理/ﾁｪｯｸ順⇔ﾎﾞﾀﾝ順、区分名称の09.区分名称突合、画面ｲﾒｰｼﾞ・《参考》画面項目遷移ｼｰﾄ⇔画面設計書、本文中の参照・※n、複製の片側修正、必須/文字種ﾁｪｯｸ⇔Ⅴ、ｻﾌﾞﾌﾟﾛ引数・遷移ﾊﾟﾗﾒｰﾀ（未使用引数・空値と省略不可・判定の重複を含む）、XJC_共通処理との照合、区分別制御表、Ⅴのｲﾍﾞﾝﾄ別値とⅣ、ﾘｽﾄの並び・列挙の順とⅢ、権限ﾁｪｯｸ（更新ｲﾍﾞﾝﾄ・No.1）、処理概要の条件⇔詳細、参照先がその場面で取得できるか |
 | 2 | `design-doc-io-table-check` | Ⅲ．入出力定義（CRUD一覧）の双方向網羅性 — 最重量・最高収穫のチェック |
 | 3 | `xlsx-db-column-check` | 参照ｶﾗﾑがﾃｰﾌﾞﾙﾚｲｱｳﾄに実在するか＋**画面の桁数とﾃｰﾌﾞﾙﾚｲｱｳﾄの桁数の整合**＋ｺｰﾄﾞ/名称の二重保持ｱﾝﾁﾊﾟﾀｰﾝ(名称がLabelの場合のみ指摘)＋検索条件のTXJAM100保存漏れ＋SQLの意味（NULL比較・COUNT・LEFT JOIN・存在ﾁｪｯｸ・状態ｸﾞﾙｰﾌﾟ・$$除外・停止日時・1件と主ｷｰ・EXISTS・TIMESTAMP範囲・GROUP BY・ｿｰﾄ一意） |
 | 4 | `naming-standard-compliance` | 各ID採番規則・ﾍｯﾀﾞｰ情報・表紙 |
-| 5 | `update-condition-completeness` | 更新条件表の網羅性（NOT NULL/主キー/共通項目の設定漏れ、登録日時のUPDATE上書き、更新概要の書式、※DELETE→INSERT の記載） |
+| 5 | `update-condition-completeness` | 更新条件表の網羅性（NOT NULL/主キー/共通項目の設定漏れ、登録日時のUPDATE上書き、更新概要の書式、※DELETE→INSERT の記載、ﾕﾆｰｸｷｰ単位の重複、同じｲﾍﾞﾝﾄで削除する行に当たるﾁｪｯｸ） |
 | 6 | `report-design-check` | 帳票設計書（帳票一覧登録、Ⅱ．帳票仕様の記入漏れ、参照先ｴｲﾘｱｽ、取得項目⇔印字項目） |
 | 7 | `design-doc-formatting-consistency` | ﾌｫﾝﾄｻｲｽﾞ/ｾﾙ結合のブレ（体裁の衛生） |
 | 8 | `design-doc-typo-check` | 日本語の誤字脱字・変換ミス |
@@ -31,6 +31,11 @@ workbook has the sheets it reads. A program with no `更新条件表(*)` sheet (
 still offer it, but if the user selects it and the sheets aren't there, say so in one line in the
 merged report rather than running an empty analysis — and still run it when the workbook has only
 **hidden** sheets of that type, which it handles (one 【非表示】 line for a leftover, a 【非表示】 review otherwise).
+
+**An answered findings list is not a REV request.** When the user hands back a returned 指摘一覧 (対応結果
+filled in, `*_ｺﾍﾞﾙｺ編集.xlsx`) and asks to confirm the answers or look for remaining issues, use
+`rev-followup-check` instead of this skill: it diffs the base and current versions and traces the changes, which a
+full REV of the current version does not do.
 
 WG-folder-scoped comparison skills are **not** part of this menu — bundle those in only when the
 user's request is itself folder-scoped, or they explicitly ask for them.

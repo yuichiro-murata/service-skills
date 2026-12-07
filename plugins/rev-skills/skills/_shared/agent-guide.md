@@ -45,7 +45,13 @@ needed; `--hidden` because hidden sheets of the workbook under review are in sco
   (`load()` groups tokens by `[r,c]`). A hand-written line-by-line parser drops every token after an
   in-cell newline — that produced a false 中 finding in a full REV (PSJCO501 `TSJCA311` row 70).
 - Set `$env:PYTHONIOENCODING='utf-8'` before running python from PowerShell, or printing half-width
-  katakana fails under cp932.
+  katakana fails under cp932. `python -I` implies `-E` and ignores it: under `-I`, write results to a
+  file opened with `encoding="utf-8"` instead of printing.
+- **Write a script to a file and run the file.** A heredoc piped into `python -I -` may not reach its
+  stdin in the Bash tool — python starts an interactive REPL, fails with `OSError: [WinError 123]` and
+  edits it was meant to make silently do not happen (rev-followup-check validation, 2026-12-07). A
+  script that rewrites a text file opens it with `newline=""` (or writes bytes): text mode on Windows
+  turns every `\n` into CRLF and the whole file shows as changed in git.
 - **openpyxl cannot open every workbook**: `PXJCO130_ﾛｯﾄﾄﾚｰｽ.xlsx` raises
   `There is no item named 'xl/drawings/NULL' in the archive` (a dangling drawing relationship) while
   Excel opens it fine. If the fallback dies this way, use the COM dump for that workbook — never skip it.
