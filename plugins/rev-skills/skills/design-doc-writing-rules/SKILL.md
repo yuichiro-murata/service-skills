@@ -1,6 +1,6 @@
 ---
 name: design-doc-writing-rules
-description: Check a design-doc workbook against the self-check workbook's (XXXXX000_ｾﾙﾌﾁｪｯｸ用.xlsx) writing rules: Ⅴ per-item rules (upper-case note on code inputs, button IDs (共通 XJZ/SJZ 9xxx first, else the WG's 9xxx), 選択 = □, No = ZZ9/1から連番/XJZ0425, TextBox/TextArea carry 桁数 and 入力可文字種, 入力可文字種 consistent across screens, zoom buttons 表示 Z + Ⅳ参照), 項番 gaps/duplicates, 取得件数 at the end of each 画面表示仕様 block, the standard ﾚｽﾎﾟﾝｽ wording, screen names followed by their 画面ID, and 画面表示仕様 search conditions (LIKE needs a match mode, 名称 searches 部分一致, code searches 前方一致 — `=` on a code input reported) and join order (INNER before LEFT), zoom names/IDs vs the ledger, other programs' names vs their file names, the 工程管理 order of quantity/lot/sort items, and leftover placeholders (`？`, `XXX` IDs), renamed terms and ﾕｰｻﾞｰID→作業者ｺｰﾄﾞ. How a doc is written, not cross-references (design-doc-internal-consistency) or ID numbering (naming-standard-compliance). Use when the user asks for 記述ルール/セルフチェック観点 compliance. For a full REV without named checks the entry point is `rev-program-review`; run this standalone only when selected there or asked for by name. Also W7 (zoom names/IDs vs 03.ｽﾞｰﾑ管理台帳), W8 (other programs' names = their 機能定義書 file names) and W11 (明細 items named 項目(1-N), never the marker on 表示). Also W12 (two blank rows before each major heading), W13/W14 (change-marking hygiene: struck rows with no margin memo at all, changed text not in the author's colour — 低, never listed in a follow-up), W15 (no message on the 画面ｸﾘｱﾎﾞﾀﾝ), W16 (no focus move after a zoom, unless the screen needs one) and W17 (disabled items' names black in the Ⅰ picture), with `_shared/scripts/marking_scan.py` for W12-W14.
+description: Check a design-doc workbook against the self-check workbook's (XXXXX000_ｾﾙﾌﾁｪｯｸ用.xlsx) writing rules: Ⅴ per-item rules (upper-case note on code inputs, button IDs (共通 XJZ/SJZ 9xxx first, else the WG's 9xxx), 選択 = □, No = ZZ9/1から連番/XJZ0425, TextBox/TextArea carry 桁数 and 入力可文字種, 入力可文字種 consistent across screens, zoom buttons 表示 Z + Ⅳ参照), 項番 gaps/duplicates, 取得件数 at the end of each 画面表示仕様 block, the standard ﾚｽﾎﾟﾝｽ wording, screen names followed by their 画面ID, and 画面表示仕様 search conditions (LIKE needs a match mode, 名称 searches 部分一致, code searches 前方一致 — `=` on a code input reported) and join order (INNER before LEFT), zoom names/IDs vs the ledger, other programs' names vs their file names, the 工程管理 order of quantity/lot/sort items, and leftover placeholders (`？`, `XXX` IDs), renamed terms and ﾕｰｻﾞｰID→作業者ｺｰﾄﾞ. How a doc is written, not cross-references (design-doc-internal-consistency) or ID numbering (naming-standard-compliance). Use when the user asks for 記述ルール/セルフチェック観点 compliance. For a full REV without named checks the entry point is `rev-program-review`; run this standalone only when selected there or asked for by name. Also W7 (zoom names/IDs vs 03.ｽﾞｰﾑ管理台帳), W8 (other programs' names = their 機能定義書 file names) and W11 (明細 items named 項目(1-N), never the marker on 表示). Also W12 (two blank rows before each major heading), W13/W14 (change-marking hygiene: struck rows with no margin memo at all, changed text not in the author's colour — 低, never listed in a follow-up), W15 (no message on the 画面ｸﾘｱﾎﾞﾀﾝ), W16 (no focus move after a zoom, unless the screen needs one) and W17 (disabled items' names black in the Ⅰ picture), with `_shared/scripts/marking_scan.py` for W12-W14. Also W18 (accordion headings carry a TAB number: the list screen's top 検索条件 last, others top-down right before their items — 工程管理共通ﾙｰﾙ 21), `_shared/scripts/accordion_tab_scan.py`).
 ---
 
 # design-doc-writing-rules
@@ -20,7 +20,7 @@ section.
 `_DELETED_DIGEST.txt`), reporting conventions. W5 uses the all-WG screen-name list: use the one your
 prompt names, and build it yourself (see W5) when none was handed to you. W7 and W8 use the zoom list and
 the program-name list the same way. Hidden rows and columns of a live sheet (`_HIDDEN.txt`) are read like the
-rest: a W1-W17 finding there is reported with 【非表示】 (this check owns hidden Ⅴ rows, `agent-guide.md`); a
+rest: a W1-W18 finding there is reported with 【非表示】 (this check owns hidden Ⅴ rows, `agent-guide.md`); a
 whole hidden leftover sheet is not this check's.
 
 ## Checks
@@ -1269,10 +1269,130 @@ matched it exactly. W14-W17 gave none (3 画面ｸﾘｱ events, 12 zoom events,
 (shapes beside a heading, memos of the same edit elsewhere, numbered rows, line breaks in item names, sub-screen
 buttons, frameless gray buttons) come from that run.
 
+### W18 — ｱｺｰﾃﾞｨｵﾝ見出しの TAB 順 (05.ｼｽﾃﾑ共通設計書 工程管理共通ﾙｰﾙ 21)「ｱｺｰﾃﾞｨｵﾝのﾀﾌﾞ操作について」, rewritten 2026/12/9 by 藤崎, 改訂履歴 No.119; ｾﾙﾌﾁｪｯｸ用 レビュー観点 No.39 and its sample GXJA802A `[336,21]` 検索条件 = 15; adopted 2026-12-11)
+
+The rule (`01_Doc\04_共通設計\05.ｼｽﾃﾑ共通設計書.xlsx`, sheet `工程管理共通ﾙｰﾙ` `[1446]`-`[1506]`, two pictures there): keep
+the screen's Z order (row by row, left to right) or N order (column by column, top to bottom), and put every accordion
+heading into the TAB order.
+1. **The 「検索条件」 accordion at the top of a list screen** (example GXJC101A): the heading goes last, after the list's
+   表示件数 and ﾍﾟｰｼﾞ送り. The search items keep their numbers, so the screen opens on the first search item.
+2. **Every other accordion** (between items; example GXJC129B): number top-down, the heading right before the items
+   inside it — 更新理由 → heading 明細 → 明細 items → heading 詳細項目 → its items.
+
+Read 画面設計書 Ⅴ: the rows whose 属性 is `Accordion` (no other spelling occurs; names with `ﾍｯﾀﾞｰ` are table headers
+and 選択(ﾍｯﾀﾞｰ)), and the TAB column by its label, as in W1. A TAB may carry a footnote (`32⏎※5`): read the leading
+number. Run `_shared/scripts/accordion_tab_scan.py <workbook.xlsx>` (zip only, about 1 s a book): one line per heading
+with the sheet's largest TAB, top/mid/● and a verdict below. Then confirm each non-OK line against the Ⅰ picture
+before writing it up: use the PNGs extracted for design-doc-internal-consistency check 5, or, when W18 runs without
+it, run `_shared/scripts/extract_images.py <workbook> <scratch>/img --sheets ^画面設計書` yourself.
+
+Terms the script and this section use:
+- **inside**: the item rows after the heading in the same Ⅴ area, up to the next `Accordion` row or area title. An area
+  title is a col-3 line that starts `共通` or `G<n>)` (`G 1)` too). A `No.` header line or a `※`/continuation line is not
+  an area change: GXJC129B `[614]` `No.` sits between G2's title and its heading. In the picture an accordion can
+  hold more than one Ⅴ area (PSJCO405 GSJC405A ▼予定との比較 holds G3 依頼先 and G4 依頼元); the check only needs the
+  first inside item, so cutting at the area title is enough.
+- **at the top**: no item outside the `共通` area above the heading in Ⅴ carries a TAB number. The 共通 buttons are
+  listed first in Ⅴ but sit in the button bar, so they never make a heading "not at the top", wherever their numbers fall
+  (after the inputs in most books, between G2 and G3 in GXJC906B). GXJC129A `[607]` 検索条件 is not at the top: G1 管理者ｺｰﾄﾞ `[601]`
+  (TAB 1) is above it, and its heading is 2.
+- **●-style sheet**: some PH3 books mark TAB stops `●` instead of numbering them (the first item `1`, the rest `●`):
+  PSJAO202/203/205, PSJCO801/802/805/806/807, PSJCOA06/A09, PSJCOB01/B06/B09/B10. The heading takes `●` there, as
+  藤崎 did in PSJAO203 GSJA203A/B (2026/12/10, NCRN-11545). "Last" cannot be written with `●` and is not checked.
+
+Findings, **中** unless marked, one line per heading — when a heading hits two of them (W18c and W18d together), name
+both in that one line:
+- **W18a — the heading has no TAB.** `-`, blank, or anything but a number on a numbered sheet. Give the number in the fix:
+  - rule 1: the sheet's largest TAB + 1 (「21) 1. により TAB 順の最後 → 43」);
+  - rule 2: right after the numbered item above it, so its first inside item follows, and every later number moves up
+    one (「21) 2. 上の 単価(33) の次 → 34、中の 予定日 以降 +1」);
+  - a ●-style sheet: `●`.
+
+  When one sheet has both kinds unnumbered, put the rule-2 headings in first and give the rule-1 heading the largest
+  number after those moves: PSJCO405 GSJC405A 予定との比較 `[2094]` → 47 (later items +1, largest 50 → 51), then 検索条件
+  `[1928]` → 52, not 51, which would collide with the moved ｶﾚﾝﾀﾞｰ(依頼元予定日). The script already counts this.
+  **要確認** when the two halves of rule 2 cannot both hold: PSJCO204 GSJC204A `[727]` 検索条件 has G1 作業者ｺｰﾄﾞ (TAB 41,
+  the largest) above it, and its first item 検索区分 is TAB 1. Ask whether 1. or 2. applies.
+- **W18b — a 検索条件 heading at the top that is not last.** Another Ⅴ item on the sheet has a TAB ≥ the heading's.
+- **W18c — a heading in the middle, out of place.** Numbered, not at the top, and one of:
+  - (i) an inside item has a smaller TAB than the heading;
+  - (ii) an item outside the accordion takes a TAB between the heading and its first inside item;
+  - (iii) the item holding the next lower TAB is below the heading in Ⅴ (not above it, and not a 共通 button).
+  Judge only the heading's neighbours. Whole screens are not top-down:
+  - GXJC161B starts at G4 実績情報 (TAB 1). Then G1 途中入力ﾘﾝｸ is 94, heading 詳細 95, G2 積層入力ﾎﾞﾀﾝ 96, heading
+    次工程情報 97, and its items 98-101.
+  - GXJC906B numbers G1-G2 (1-10), the 共通 buttons (11-18), then G3's heading (19).
+  Both are right.
+- **W18d — a duplicate number.** Another Ⅴ item on the sheet has the heading's TAB: the heading was put in and the later
+  numbers were not moved.
+
+  For W18b-W18d, give the number the same way as W18a: rule 1 → after the largest; rule 2 → right after the numbered item
+  above. If that number is unused (a gap), move nothing else; otherwise the later numbers move up one. Example: a 明細
+  heading numbered 6 under 更新理由 (3), with 作業開始日 at 5 and 6 also used by ｶﾚﾝﾀﾞｰ(作業開始日) → 4, which is free.
+- **W18e — an accordion with no Ⅴ row.** Ⅳ opens and closes one (「…ｱｺｰﾃﾞｨｵﾝ閉開を行う。」), or the Ⅰ picture draws one
+  (a ▼/▲ heading bar), but Ⅴ has no `Accordion` row, so the heading has nowhere to carry its TAB. PSJAO205 GSJA205C:
+  Ⅳ 共通 `[90]` No.1 「表示/非表示切替領域」 ｸﾘｯｸ時 「検索条件欄のｱｺｰﾃﾞｨｵﾝ閉開を行う。」, and Ⅴ G1 starts at 品目ｺｰﾄﾞ
+  `[121]`. The fix adds the row (属性 Accordion, TAB as above). A detail screen's 「遷移前の検索条件(ｱｺｰﾃﾞｨｵﾝの開閉状態も
+  含む)を復元」 is about the list screen, not this.
+- **要確認, not a finding:**
+  - A 検索条件 heading that is not at the top but is numbered last: PSJAO701 GSJA701A `[442]` = 31, the largest. G1
+    ﾕｰｻﾞｰ設定領域 (対象ﾃｰﾌﾞﾙ … 出力形式, TAB 1-6) is above it in Ⅰ and Ⅴ, while GXJC129A, the same shape, was numbered
+    top-down. Ask: 「上に入力項目があるので 21) 2. なら 7（出力形式の次）。1. として最後にするなら GXJC129A(2) とそろえる」.
+  - A top heading that is not 検索条件 (or not on a list screen) and is not last. Rule 1's text names the list screen's
+    検索条件, but the rule's author numbered PSJAO501 GSJA501C `[309]` 基本情報 (19) and GSJA501E `[781]` (57) last, so
+    the first input keeps the opening focus. Last is not a finding. First (or `-`) is 要確認, naming both readings.
+- **Not findings:**
+  - gaps in the numbers (the sample skips 10 and 13);
+  - where the 共通 button bar falls in the TAB order;
+  - an accordion whose inside items are all Label/Hidden (PXJCO130 GXJC130B, four headings 9/10/11/14). The heading
+    still needs its number (W18a); its body does not;
+  - the heading's Ⅳ event (ｸﾘｯｸ時 閉開) and its 画面項目ID (`XJZ0283` in the sample), which other checks own.
+
+Measured 2026-12-11 (SVN r86018) over the 130 PHASE1-3 books: 92 `Accordion` rows on 81 sheets in 64 books.
+- **Fixed by 藤崎 on 12/9-12/10** (NCRN-11162〜11179, 11537〜11551; memo 「ｱｺｰﾃﾞｨｵﾝ見出しにTAB順を振る（工程管理共通ﾙｰﾙ
+  21)）」): 49 headings, all OK except GSJA701A (要確認 above).
+  - 29 top 検索条件 headings and 2 top 基本情報 headings (GSJA501C/E): all last.
+  - 15 middle headings, all passing W18c: PXJCO129 GXJC129A ×1 and GXJC129B ×2, PXJCO130 GXJC130B ×4, PXJCO161
+    GXJC161B ×2, PXJCO163 GXJC163B ×2, PXJCO906 GXJC906A ×1 and GXJC906B ×3.
+  - GSJA203A/B: `●`.
+- **Still `-`: 43 headings in 31 books** (W18a; GSJC204A is 要確認). Rule 1, top 検索条件:
+  - PSJCO208 GSJC208A `[402]` (→42), PSJCO304 GSJC304A `[355]` (→43), PSJCO311 GSJC311A `[574]` (→32);
+  - PSJCO402 GSJC402A `[427]` (→27), PSJCO403 GSJC403A `[1912]` (→51), PSJCO404 GSJC404A `[1697]` (→24),
+    PSJCO405 GSJC405A `[1928]` (→52) — each after its sheet's middle heading below;
+  - PSJCO604 GSJC604A/B/C `[282]`/`[470]`/`[231]`;
+  - PSJCOA01 GSJCA01A `[222]`, PSJCOA03 GSJCA03A `[350]`, PSJCOA10 GSJCA10A `[197]`;
+  - PXJCO128 GXJC128A `[475]`, PXJCO134 GXJC134A `[503]`, PXJCO165 GXJC165A `[563]`, PXJCO193 GXJC193A `[759]`,
+    PXJCO313 GXJC313A `[616]`.
+
+  Rule 2, in the middle:
+  - PSJCO306 GSJC306A `[684]` 直近作業実績 (→10, body all Label);
+  - PSJCO403 GSJC403A `[2036]` 予定との比較 (→34);
+  - PSJCO404 GSJC404A `[1748]` 取込指定 (→23);
+  - PSJCO405 GSJC405A `[2094]` 予定との比較 (→47);
+  - plus PSJCO204 GSJC204A `[727]` (要確認 above).
+
+  ●-style, 20 headings: PSJAO202 GXJA202A, PSJAO205 GSJA205A, PSJCO801 GSJC801A/C, PSJCO802 GSJC802A/D, PSJCO805
+  GSJC805A/D/E/F, PSJCO806 GSJC806B, PSJCO807 GSJC807A, PSJCOA06 GSJCA06A/C, PSJCOA09 GSJCA09A/C, PSJCOB01
+  GSJCB01A, PSJCOB06 GSJCB06A, PSJCOB09 GSJCB09A, PSJCOB10 GSJCB10A.
+- **W18e**: PSJAO205 GSJA205C.
+- No W18b, W18c or W18d anywhere: the headings numbered so far were numbered by the rule's author. Expect W18c/W18d when
+  other designers fill in the 43 `-`.
+
+Validation, 2026-12-11. The corpus has no W18b-W18d, so two copies were edited first: PSJCO302 GSJC302A 検索条件 19 → 12,
+and PXJCO163 GXJC163B 明細 4 → 6. The script then gave W18b+W18d and W18c(i)(iii)+W18d, and left the other heading OK.
+A fresh agent ran this section on PSJCO405 (real) and on the PXJCO163 copy in about 7 minutes. Its findings matched the
+script and the pictures:
+- GSJC405A: two W18a, 47 and 52;
+- GXJC163B: 明細 6 → 4;
+- GSJC405B and GXJC163A: none. GSJC405B's 「>」/「v」 marks expand a row and are not headings.
+
+Its notes are folded in above: the order when both kinds are unnumbered, the fix number for W18b-W18d, one line per
+heading, an accordion that holds several areas, and extracting the pictures when W18 runs alone.
+
 ## Reporting
 
-Group by check (W1-W17), then by sheet. Every rule here is low severity on its own unless the check
-says otherwise (a duplicate/misfiled circled section that another doc cites by number is 中; a
+Group by check (W1-W18), then by sheet. Every rule here is low severity on its own unless the check
+says otherwise (W18 is 中 except its 要確認 cases; a duplicate/misfiled circled section that another doc cites by number is 中; a
 placeholder ID such as `XXXXｽﾞｰﾑ(XXXXXXX)` is 中 (W7d) — a bare col-54 `XXXXXXX` is not reported, W10a). When one deviation repeats across a whole sheet, report it
 once per sheet with the cells listed, as each section says — these rules fire widely and a row-by-row
 list buries the useful findings.
