@@ -1,6 +1,6 @@
 ---
 name: update-condition-completeness
-description: Check a program's 更新条件表(<TableID>) sheets against the table's ﾃｰﾌﾞﾙﾚｲｱｳﾄ: every column present in order (C1), notnull columns set on INSERT (C2), primary keys set on INSERT and [KEY] on UPDATE/DELETE (C3), 共通項目 conventions (登録者/登録日時 INSERT only, 更新者/更新日時, 排他ﾌﾗｸﾞ, 更新ﾌﾟﾛｸﾞﾗﾑID) (C4), optimistic lock specified (C5), 更新条件 trigger matching a real screen event (C6), ①②… sources defined (C7), ｼｽﾃﾑ日時 format notes (C8), 更新概要「①画面(画面ID)、②ﾛｸﾞｲﾝ情報」(C9), 「※DELETE→INSERT」 noted on a delete-then-insert block (C10), rows of one event colliding on the table's unique index — import/list rows without an in-input duplicate check, two INSERTs from one source row (C11), and a duplicate/existence check that catches the rows the same event's DELETE→INSERT would clear, blocking a re-run (C12), and an UPDATE/DELETE whose [KEY] can match several rows of a table without a primary key while the block's own fetch picks one row (C13). Asks whether the UPDATE/INSERT/DELETE spec is complete enough to code from — not whether a column exists (xlsx-db-column-check) or the table is declared (design-doc-io-table-check). Use when the user asks to check 更新条件表 completeness, NOT NULL/主キー/共通項目の設定漏れ, ｼｽﾃﾑ日時の書式注記漏れ or ユニークキーの重複. For a full REV without named checks the entry point is `rev-program-review`; run this standalone only when selected there or asked for by name.
+description: Check a program's 更新条件表(<TableID>) sheets against the table's ﾃｰﾌﾞﾙﾚｲｱｳﾄ: every column present in order (C1), notnull columns set on INSERT (C2), primary keys set on INSERT and [KEY] on UPDATE/DELETE, a 洗替 DELETE keyed on less than the period its 更新条件 rewrites (C3), 共通項目 conventions (登録者/登録日時 INSERT only, 更新者/更新日時, 排他ﾌﾗｸﾞ, 更新ﾌﾟﾛｸﾞﾗﾑID) (C4), optimistic lock specified (C5), 更新条件 trigger matching a real screen event (C6), ①②… sources defined (C7), ｼｽﾃﾑ日時 format notes (C8), 更新概要「①画面(画面ID)、②ﾛｸﾞｲﾝ情報」(C9), 「※DELETE→INSERT」 noted on a delete-then-insert block (C10), rows of one event colliding on the table's unique index — import/list rows without an in-input duplicate check, two INSERTs from one source row (C11), and a duplicate/existence check that catches the rows the same event's DELETE→INSERT would clear, blocking a re-run (C12), and an UPDATE/DELETE whose [KEY] can match several rows of a table without a primary key while the block's own fetch picks one row (C13), and the key each written table's ﾃｰﾌﾞﾙﾚｲｱｳﾄ defines — a PK column left null-able, an index on 会社ｺｰﾄﾞ/部門GRP only, a duplicate check no unique index backs, a key narrower than the 旧ﾃｰﾌﾞﾙﾚｲｱｳﾄ's (C14). Asks whether the UPDATE/INSERT/DELETE spec is complete enough to code from — not whether a column exists (xlsx-db-column-check) or the table is declared (design-doc-io-table-check). Use when the user asks to check 更新条件表 completeness, NOT NULL/主キー/共通項目の設定漏れ, ｼｽﾃﾑ日時の書式注記漏れ or ユニークキーの重複. For a full REV without named checks the entry point is `rev-program-review`; run this standalone only when selected there or asked for by name.
 ---
 
 # update-condition-completeness
@@ -70,6 +70,12 @@ Rules that make the parse reliable:
   取得ﾃｰﾌﾞﾙ/検索条件 sub-block on the same rows further right (`[14,58]=ﾊﾟﾗﾒｰﾀﾏｽﾀ.ｷｰ1`,
   `[14,58]=共通ｺｰﾄﾞﾏｽﾀ.ｷｰ1`), and a "any non-empty cell to the right is an operation" rule turns
   those into phantom operations.
+- **When the header row holds no operation word, read the row just below it.** Some sheets put a case label in the
+  header row and the operation under it: `PSJCOB10` `更新条件表(※採番_ﾉｽﾞﾙ管理ﾏｽﾀ)` `P13` 「ﾁｪｯｸ対象のﾉｽﾞﾙNo」 / `P14`
+  `UPDATE-1`, `AH13` 「割り当て解除対象のﾉｽﾞﾙNo」 / `AH14` `UPDATE-2`. Measured over the 241 PHASE3 更新条件表 sheets
+  (2026-12-17): 19 header rows are like this (`PSJAO101` `TSJAM001`/`TSJAM002`, `PSJCBB03`, `PSJCOB02`, `PSJCOB09`, `PSJCOB10`,
+  `SSJCB605` `TXJAM026`) and every one has its operations on the next row; read only on the header row, all 19 blocks
+  went unreviewed. Keep the case label — it is the block's trigger, like a `※n` suffix.
 - **Each operation is two sub-columns: the label column `c` holds the source symbol (`①`, `②`, `-`),
   and `c+2` holds the value.** Confirmed for every observed label column (16→18, 28→30, 34→36,
   40→42).
@@ -124,6 +130,10 @@ decide almost every case:
 2. Split the filename on `_` and require the leading part(s) to equal the ID **exactly** — `*WF`,
    `_B_`/`_IN_` variants (`TXJCM007_B_…`, `TXJAM008_IN_…`) are other tables; skip them.
 3. Confirm the ID in `A6` of the sheet named exactly `ﾃｰﾌﾞﾙﾚｲｱｳﾄ`; reject a file that disagrees.
+4. A 更新ﾃｰﾌﾞﾙ still written `※採番:<名称>` (no ID yet — `PSJCOB10` `P8` `※採番:ﾉｽﾞﾙ管理ﾏｽﾀ`, and `PSJCBB03`/`PSJCOB02`/
+   `PSJCOB09`) resolves by name: the layout file whose name after `<ID>_` is that 名称 (`TSJCM602_ﾉｽﾞﾙ管理ﾏｽﾀ.xlsx`), `_B_`/
+   `_IN_` files excluded. Review the block against it and say in one line that the sheet does not carry the ID yet (the
+   ID itself is `naming-standard-compliance`'s / `design-doc-io-table-check`'s finding).
 
 Dump each one live, one out_dir per file — the same call as `xlsx-db-column-check` step 3, so a REV
 running both reuses one set of dumps (the default prefix collides for `TXJCM007` vs `TXJCM007_B`):
@@ -276,7 +286,7 @@ the `＜ｲﾝﾃﾞｯｸｽ情報＞` label makes `I01` a key (step 2); a tabl
   `PXJCO161` `TXJCD104` block 4 writes `【KEY】`, and a literal match called all 7 PK columns unkeyed
   (2026-10-01; that layout has since become `ﾕﾆｰｸｷｰ 無し`, so C3 no longer applies to it).
 - An `I01` member whose `notnull` is blank cannot be in an Oracle PK (a ※ may say `PKから削除`); don't
-  require it on INSERT or in `[KEY]`. Read the newest change note — `TXJCD104` `[26,105]` says PKから削除
+  require it on INSERT or in `[KEY]` — the layout's disagreement is reported once under C14 item 1. Read the newest change note — `TXJCD104` `[26,105]` says PKから削除
   but `[26,106]` re-adds it to I01.
 - A `[KEY]※n` whose ※ footnote defines the key value counts as a documented key.
 - UPDATE / DELETE: every PK column should carry `[KEY]`; a partial key updates or deletes a *range*.
@@ -310,6 +320,21 @@ the `＜ｲﾝﾃﾞｯｸｽ情報＞` label makes `I01` a key (step 2); a tabl
   `TXJCD407` deletes by `[114,18]=[KEY]G1).工程ｺｰﾄﾞ` but inserts `[114,30]=G5).ﾌｪｰｽﾞ工程ｺｰﾄﾞ` (block header
   row 99, 2026-10-06) — if they differ, rows are re-inserted that were never deleted (PK violation).
   Report a mismatch at 中.
+  **And compare the DELETE's range with the unit the block says it rewrites** (2026-12-17). When the 更新条件 or
+  更新概要 names that unit — 「1ヶ月分を全て登録し直す」, 当日分, 対象年月, 画面に表示した期間 — and it is a PK column
+  (年月度, 生産日, 実績計上日 …) that the paired INSERT fills from this event's input (`③年月度`, `G3)年月日(1-M)`) while
+  the DELETE leaves it `-`, the DELETE clears every period of the remaining key and the INSERT writes back only the
+  input's period: the other months are lost. 要確認 (中 when a note or the 機能定義書 says past periods are kept),
+  quoting the sentence, the DELETE's `-` cells and the INSERT's source. `PSJCO403` `更新条件表(TSJCD401)` (r86383):
+  `P12` 「※常時洗替(DELETE→INSERT) 「対象+ｸﾞﾙｰﾌﾟ+依頼先加工部門+依頼元加工部門」1ヶ月分を全て登録し直す。」, DELETE
+  `[KEY]` `R15`-`R29` with 生産日/年月度 `R30`/`R31` = `-`, INSERT `AJ30`/`AJ31` ③年月日/③年月度 (I01 ends 年月度・生産日);
+  the 画面編集 block @43 (`R61`/`R62`) and `PSJCO405` @14 (`R30`/`R31`) are the same, while `PSJCO405` @45 keys
+  `R61` `[KEY]G3)年月日(1-M)` and is fine — its free 年月度 `R62` follows from the keyed 生産日, so a period column derived from a
+  keyed one is not free. Not this: a text saying the whole key is rewritten (全期間, 全件), or an input that always carries
+  every period of the key; a named unit the DELETE does key (`PSJCO604` `更新条件表(TSJCA402)` 「選択した棚卸部署の分を
+  DELETE⇒INSERT」 keys 棚卸部署 and leaves only the per-row 棚卸ﾄﾗﾝNo free). Over the 241 PHASE3 sheets (2026-12-17) a
+  period word beside a DELETE that leaves a PK column the INSERT fills picked 5 blocks: the 3 above, `PSJCO405` @45 and
+  `PSJCO604` — the last two not findings, for the reasons given.
 - **Across blocks of one table, each PK column should be keyed from one consistent source.** Tabulate
   the value of every PK column over all blocks of the table (and its sibling 実績 tables): `PXJCO161`
   `TXJCD407` keys 工程ｺｰﾄﾞ from `G1).工程ｺｰﾄﾞ` in its DELETE blocks (`[284,36]`, `[368,18]`, `[452,18]`) but
@@ -327,7 +352,10 @@ the `＜ｲﾝﾃﾞｯｸｽ情報＞` label makes `I01` a key (step 2); a tabl
   leaves `-` in common columns (会社ｺｰﾄﾞ/更新者/更新日時) that the first column sets; then don't read
   those `-` as "not set", and report the notation once per block at 低 if no footnote explains it.
 - A `[KEY]` on a column that is **not** in `I01` is a filter (often a literal discriminator such as
-  `[KEY]"1"(分割)`) — fold it into the partial-key judgement above; don't report it on its own.
+  `[KEY]"1"(分割)`) — fold it into the partial-key judgement above; don't report it on its own, and don't read it as
+  evidence that the PK is too narrow. 2026-12-17 the owner judged both such cases 問題なし: `TSJCD400` 社内加工対象ｺｰﾄﾞ
+  (`[KEY]` in `PSJCO403`/`405`'s 差分UPDATE/DELETE/出荷, not in I01) and `TSJCD403` 層No (`[KEY]` in UPDATE/DELETE/出荷 and
+  the screen's grouping, not in I01). A PK narrower than the table it replaces is C14's 旧ﾃｰﾌﾞﾙﾚｲｱｳﾄ comparison, not this.
 
 **C4 — 共通項目の慣習違反.** Compare each block's common-column rows against the calibration from
 step 3. The finding shape that actually shows up: **`登録者`/`登録日時` being set on UPDATE.** This is
@@ -461,8 +489,11 @@ this asks whether the rows of one event can *collide* on it. For each INSERT on 
 `PRIMARY KEY I01`, `ﾕﾆｰｸｷｰ I01`, or a `ﾕﾆｰｸｲﾝﾃﾞｯｸｽ Inn` label (step 2: `ﾕﾆｰｸｷｰ 無し` + `ﾕﾆｰｸｲﾝﾃﾞｯｸｽ I01` is no
 *primary* key for C3 but still a unique index here; in a script, match the NFKC form ユニークインデックス) — sort each
 index column's value by its source: **fixed for the event** (ﾛｸﾞｲﾝ情報, a screen header item, ﾊﾟﾗﾒｰﾀ, a literal, and
-**ｼｽﾃﾑ日時** — one transaction's time, so it tells no rows apart even in a TIMESTAMP column) or **per row** (`(1-N)`, a
-file row, a list row, a 件数分 loop). Trace a `③` read from a table this event has just inserted back to what it copied
+**ｼｽﾃﾑ日時** — one transaction's time, so it tells no rows apart even in a TIMESTAMP column; a date string cut from it,
+`ｼｽﾃﾑ日付文字列(YYYYMMDD)`, is fixed for the whole **day**, so it also collides with the next run that day — and one cut to
+the minute repeats within the minute: `PSJCO315` `更新条件表(TSJCV501)` 照会ID `R27` `登録日時(YYYYMMDDHHMM)+"_"+作業者ｺｰﾄﾞ+"_"+
+品目ｺｰﾄﾞ` with SEQ `R28` 「照会ID毎に1から連番」 collides when the same user runs the same 品目 twice in one minute, 低) or **per row**
+(`(1-N)`, a file row, a list row, a 件数分 loop). Trace a `③` read from a table this event has just inserted back to what it copied
 (`PSJCO306` ③TXJCD102 / ③TXJCM008 are copies of ①); for a value re-read after this event's updates (③移動ﾛｯﾄ(最新)),
 compare the value each INSERT sees (`TSJCA006` gets 状態 21 and 22 — distinct). A NULL-able column or a `"-"` filler
 does not tell rows apart (`"-"` = `"-"`). When the event inserts more than one row, the per-row columns alone must tell
@@ -491,13 +522,29 @@ the rows apart:
   with 出荷日 by day, `R28`, and 出荷 more than once a day intended). A MAX(SEQ)+1 or a sequence is safe.
 - **Rows from a query keyed on part of its source's key** — the per-row columns drop a key column (枝番), or a join is
   not on the target's full key (no ﾌｪｰｽﾞID against a key that has it): look for GROUP BY / DISTINCT or a business
-  note (「同一管理Noで枝番違いが共存する事は無い為」); none → 低/要確認 (`PSJCO405` `TSJCD400` `@14`/`@61`).
+  note (「同一管理Noで枝番違いが共存する事は無い為」); none → 低/要確認 (`PSJCO405` `TSJCD400` `@14`/`@61`). Never above
+  要確認: the owner answered 問題なし for `TSJCD400` (I01 without 枝番 although `TXJCM008` is keyed 管理No+枝番+工程, 2026-12-17);
+  once such an answer is on record for the table, drop the line.
+- **Key columns the layout or the sheet fills with constants for one kind of row** — a 備考 such as 「製版ISの場合:YYYYMMDD」
+  / 「製版ISの場合:-」 / 「製版ISの場合:00」 on the I01 columns, or an INSERT that writes them so: with every I01 column fixed
+  for the event or the day, a file of several rows collides on its second row — 中. `PSJCO404` `更新条件表(TSJCD400)` @14
+  (IS製造ﾌｧｲﾙ取込, r86383): 管理No `R35` `ｼｽﾃﾑ日付文字列(YYYYMMDD)`, 枝番 `R36` `"00"`, 工程ｺｰﾄﾞ `R39` `-`, I01 = 会社ｺｰﾄﾞ・部門GRP・
+  工程ｺｰﾄﾞ・管理No, from the layout's own `[26,40]`/`[28,40]`/`[29,40]`; fixed in the layout at r86419 (`[28,40]`
+  「ﾌｧｲﾙ取込で管理Noが無い場合は、自動採番台帳で採番する」, 2026/12/17 林田) — the program sheet still has to follow.
+  Report the layout 備考 in the same line when it prescribes the constants. A `-` in the value column where the layout means
+  the literal hyphen (`R39` against 「製版ISの場合:-」) reads as 未設定 to C2/C3: say `"-"` in the same line, not as a
+  separate C2 finding. Over the 241 PHASE3 sheets (2026-12-17) an INSERT with a date string in an index column turned up 3
+  times: this one, `PSJCO315` `TSJCV501` (低, above) and `PSJCO309` `TSJCD047` 入炉予定時間文字列 — a per-row input time, not
+  the system date, so not this.
 - **Rows already in the table**: an INSERT reached by a 「存在しない場合」 test or a duplicate check on fewer columns than
   the index can still meet an existing row — name the missing columns, 中/要確認.
 - **Not findings:** rows copied from a query whose per-row columns are that source's own key (unique by inheritance); a
   DELETE→INSERT that rewrites the same key set it deleted; MAX+1 / sequence values the program numbers; an upsert or an
   「未登録の場合」 INSERT processed row by row whose existence test covers every index column; a list unique by
-  construction (a DISTINCT master list × calendar days, `PSJCO405` `GSJC405B` G2/G3). A withdrawn hidden sheet gets the
+  construction (a DISTINCT master list × calendar days, `PSJCO405` `GSJC405B` G2/G3); a written offset that makes the
+  colliding value differ — the designers' answer to this check on `TXJCA317` (`PSJCO307` `更新条件表(TXJCA317)` `[261,2]`/
+  `[389,2]` ※1 「作業着手分の作業実績履歴を更新している場合、ｼｽﾃﾑ日時(YYYY/MM/DD HH24:MI:SS形式)+1秒で登録する。」,
+  2026/12/15) is accepted, and the index without 着完区分/処理区分 is then not reported again on the layout. A withdrawn hidden sheet gets the
   hidden-sheet line only. Validation 2026-12-07 (`PSJCB301`, `PSJCO306`, `PSJCO405`): 31 INSERT blocks on unique-indexed
   tables, 4 findings over 7 blocks (also `PSJCO405` `TSJCD401` `@14` and `TSJCD400` `@316`, imports without an in-file
   duplicate check), 21 clean for the reasons above.
@@ -556,6 +603,54 @@ columns, 729 resolved to a layout (TXJZM005 and other unresolved tables not judg
 (`PXJCO161` @189 count-only, `PSJCB301` @58 the finding). Pick-one fetches over an uncovering `[KEY]`, corpus-wide:
 1 real, 2 noise. A fresh run reproduced @58 and found nothing on `PSJCO502` / `PSJCO201`, whose no-PK tables are
 INSERT only.
+
+**C14 — the key the ﾃｰﾌﾞﾙﾚｲｱｳﾄ itself defines — 低/要確認, once per layout per REV (owner: the layout file).**
+(Unique-key review of the 22 ﾃｰﾌﾞﾙﾚｲｱｳﾄ in 成果物一覧 U列①, 2026-12-17.) C2/C3/C11/C13 judge the program against the key; this
+judges the key, for every table the program writes (the layouts step 2 already dumped). Background the checks rely on:
+`ﾕﾆｰｸｷｰ I01` becomes `CONSTRAINT <ID>_I01 PRIMARY KEY (…)` in the DDL (移行 DDL `init_20260415.sql`, `TXJCM008_I01`), and
+＜ｲﾝﾃﾞｯｸｽ情報＞ lists only the unique ones — `TXJCM008` has I02-I11 and lists `ﾕﾆｰｸｷｰ I01` alone, so an unlisted I02+ is a
+plain index, never a finding. Report each layout's lines once, in a 「ﾃｰﾌﾞﾙﾚｲｱｳﾄ側」 group after the sheets, citing the
+layout's cells:
+1. **A PK column of a table (not a view) with `notnull` blank — 低; 中 when this program can leave it NULL.** Oracle makes
+   every PK column NOT NULL, so the layout disagrees with the table that will exist (fix: `notnull` Y, or take it out of
+   I01). C3 already skips such a column; this is where it is reported. 中 when the program's INSERT fills it from something
+   that can be empty (an outer-joined value, an optional item, a lookup with no hit) — that INSERT fails. `TSJCD403` `[23,3]`
+   実績計上日 (I01 5th — always set, 低); `TXJCM838WF` `[23,3]` 品目ｺｰﾄﾞ and `[26,3]` 子処置指示No (I01 3rd/6th, written by
+   `PXJCO192`/`PXJCO193`; the master `TXJCM838` says 「ﾕﾆｰｸｷｰ 無しI01」 `[31,1]` — ask which is meant); `TSJCA402` `[119,3]` 棚卸部署ｺｰﾄﾞ was one at r86383 (notnull blank; `PSJCO602` leaves 部署
+   NULL when no AND-group matches, `PSJCO604` inserts only selected 部署) and is `Y` in the current file. A view's I01 is not a constraint —
+   skip views (`VSJAM060`, `VSJAM072`, `VXJCM008_PXJCO163` have such members).
+2. **A secondary index on 会社ｺｰﾄﾞ/部門GRP only — 低.** Every PK starts with those two, so the index adds nothing:
+   `TSJCM410` / `TSJCM412` / `TSJCM412WF` I02 = 会社ｺｰﾄﾞ・部門GRP (and `PH2\TSJCD302`).
+3. **A duplicate check in the ﾁｪｯｸ処理設計書 that no unique index backs — 低.** When a check rejects a row that 「既に登録
+   されています」 or 「重複したﾃﾞｰﾀ」 on business columns of this table and no ﾕﾆｰｸｷｰ/ﾕﾆｰｸｲﾝﾃﾞｯｸｽ covers those columns
+   (typically a surrogate PK — UUID, 採番ｷｰ), two users registering at once both pass: suggest a ﾕﾆｰｸｲﾝﾃﾞｯｸｽ on the checked
+   columns. `TSJCM410` (I01 = 会社ｺｰﾄﾞ・部門GRP・社内加工単価登録ｷｰ, a UUID) with `PSJCO401` `ﾁｪｯｸ処理設計書(GSJC401A)` No.20
+   `N33` 「既に社内加工単価登録ﾏｽﾀに登録されている場合ｴﾗｰ」 (detail (4) `C98`) and No.19 `N32` (品目ｺｰﾄﾞ・製造ｵｰﾀﾞｰNo・工程ｺｰﾄﾞ・
+   層No・作業場ｺｰﾄﾞ・資源ｺｰﾄﾞ・数量単位).
+4. **A key narrower than the table it replaces — 要確認.** When the layout book has a `旧ﾃｰﾌﾞﾙﾚｲｱｳﾄ` sheet, take the old
+   index its ＜ｲﾝﾃﾞｯｸｽ情報＞ names unique (`ﾕﾆｰｸｷｰ I01,I02`, `PRIMARY KEY I01`) — or, when it names none (bare `I01`/`I02`
+   lines), the one after a surrogate ｵﾌﾞｼﾞｪｸﾄID I01 — that holds the new PK's business columns, and list its other columns,
+   leaving out 会社ｺｰﾄﾞ/部門GRP, 事業部区分/事業部ｺｰﾄﾞ (the new design drops 事業部 from keys) and ｵﾌﾞｼﾞｪｸﾄID. What is left
+   used to tell rows apart, and migrated rows that differ only there collide. **Report it only when the program also keys an
+   UPDATE/DELETE on a column outside the new PK** — the sign that rows are still told apart by something the PK dropped; say
+   what replaced the old column. `TSJCM602` I01 = 会社ｺｰﾄﾞ・部門GRP・ﾉｽﾞﾙNo; `旧ﾃｰﾌﾞﾙﾚｲｱｳﾄ` (FXABM042) I02 = 会社ｺｰﾄﾞ・部門GRP・
+   事業部区分・部署ｺｰﾄﾞ・ﾉｽﾞﾙNo (`[9,27]`, `[15,27]`-`[18,27]`); 加工GRP was added (`[21,53]` NCRN-8572) and `PSJCOB10` updates with `[KEY]`
+   加工GRP + ﾉｽﾞﾙNo (2026-12-17: the owner deferred it — still report, 要確認). Over the 272 layouts (2026-12-17) the comparison
+   also lists `PH2\TXJCD404` (old PK had 予約No) and `PH2\TXJCM031` (old I02 had 処置指示Rev) — long-settled PH2 tables, which
+   the gate keeps out unless a program keys them on a non-PK column.
+5. **A 備考 that fixes the key columns for one kind of row** (「〇〇の場合:YYYYMMDD」「〇〇の場合:-」) — judged under C11 with the
+   program that writes those rows; cite the layout cells there.
+Validated 2026-12-17 over the 241 PHASE3 更新条件表 sheets (87 written tables, 3 unresolved — TXJAM008, TXJCM138, TXJZM005):
+item 1 `TSJCD403`, `TXJCM838WF`; item 2 `TSJCM410`, `TSJCM412`, `TSJCM412WF`; item 3 `TSJCM410` (`PSJCO304`'s surrogate-keyed
+`TXJCM406` has no duplicate check — quiet); item 4 `TSJCM602` through `PSJCOB10` `[KEY]加工GRP` (`R26`/`AJ26`/`AJ70`/`R107`),
+`TXJCD404` gated out.
+Not C14: an unlisted I02+ (above); **「ﾕﾆｰｸｷｰ 無し」 with a numbered I01 and no ﾕﾆｰｸｲﾝﾃﾞｯｸｽ line** — the house form of a
+history table's plain index (10 of 272 layouts on 2026-12-17: `TSJCA405`, `TSJAA002`/`005`/`025`/`030`/`721`, `TXJAA041`/`042`,
+`TSJCA020`, `TXJCM838`; null-able members are normal there); a secondary index on a leading part of the PK (9 PH2 layouts —
+`TXJCD104` I02, `TXJCM004` I02 …); a `[KEY]` filter column outside the PK (C3); an index without a discriminator that a
+program already works around (C11's +1秒 note); a view's declared key finer than its partition (`xlsx-db-column-check`
+S8); I01 positions written twice where the struck copy is the old one (`TSJCD403` 依頼先/依頼元加工部門 struck, 実績計上日/
+品目ｺｰﾄﾞ live — read the live digits only).
 
 ### 5. Verify before reporting
 

@@ -634,6 +634,18 @@ fixed by IN/LIKE (7); a title saying 存在/ﾁｪｯｸ/件数 (16 — S4); 最
 free (19 — S6 reports them); only 会社ｺｰﾄﾞ/部門GRP free (9 — a dropped `Z.` row, 要確認); tables with no usable key (77 —
 no ﾕﾆｰｸｷｰ/PK line, or a block reference as main table); the KC品名→品目→層No chain (designers' answer 2026-10-02 No.1:
 the previous process has one 品目, so IN + 先頭1件 is correct there).
+**A view as the main or a joined table** (2026-12-17). When the view's layout has an `SQL` sheet that keeps one row per
+partition (`ROW_NUMBER() OVER (PARTITION BY … ORDER BY …)` with `ROW_NO = 1`), the partition columns are the view's real
+key. A declared ﾕﾆｰｸｷｰ that holds the partition columns plus others is still unique — not a finding on the layout
+(`VSJCM073` declares 会社/部門GRP/製品仕様ｺｰﾄﾞ/製品仕様ｼｽﾃﾑRev/加工条件ｺｰﾄﾞ, `SQL` `[80,1]`-`[87,1]` partitions by
+会社/部門GRP/製品仕様ｺｰﾄﾞ; the owner agreed the key is fine). Two things are still read: a query that fixes or joins the view
+on columns that are **not** the partition columns (`PSJCO405` `画面設計書(GSJC405A)` (5) joins `E` = VSJCM073 by
+`[572]` `A.品目ｺｰﾄﾞ = E.品目ｺｰﾄﾞ`, while the view is one row per 製品仕様ｺｰﾄﾞ) can return several view rows per main row —
+S8 for a 1件 fetch, a fan-out note otherwise, 要確認; and an `ORDER BY` inside the `ROW_NUMBER()` that leaves ties within
+a partition (`[86,1]` 製品仕様ｼｽﾃﾑRev DESC only — `TXJAM072`'s I01 holds 加工条件ｺｰﾄﾞ after the Rev, so one Rev has several
+rows) picks an arbitrary row: 要確認, owner the view's layout, once per REV. Over the 272 layouts (2026-12-17) only two views
+pick rows this way — `VSJCM073` and `PH2\VSJCM024` (PARTITION BY 会社ｺｰﾄﾞ/部門GRP/送付先作業場ｺｰﾄﾞ ORDER BY 内外作区分 — read
+its ties the same way).
 
 **S9 — existence check written as INNER JOIN on a non-unique key — 低 (performance); 要確認 when the count is a
 quantity.** For a query whose title or 取得項目 says 存在/有無, or whose item is a COUNT, an INNER JOIN whose `=` rows (結合条件 and 検索条件 together) do
