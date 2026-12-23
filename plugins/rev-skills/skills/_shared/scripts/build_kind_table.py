@@ -18,11 +18,12 @@ Output TSV: program, sheet, row, col (of the 文字種 cell), name, norm_name, k
 usage: python build_kind_table.py <WG folder, e.g. ...\\01_Doc\\08_機能定義書\\11_工程管理> <out.tsv> [--check]
        --check: print FRESH/STALE for an existing <out.tsv> and exit 0/1 without rebuilding.
 """
-import datetime, glob, os, re, sys, warnings, multiprocessing as mp
+import datetime, glob, os, re, sys, warnings
 import openpyxl
 warnings.filterwarnings("ignore")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from live_dump import classify
+from book_cache import cached_map
 
 STALE_DIR = re.compile(r"\\(bk|draw\.io|高S\d+対応|90_Branches|開発DDL作成用|90_JAGUR各管理台帳|jira_slack_notifier)\\", re.I)
 STALE_FILE = re.compile(r"^(~\$|完了_)|XXXXX000")
@@ -103,8 +104,7 @@ def main():
                     files.append(p)
     if not files: sys.exit(f"no workbooks found under {root}")
     if "--check" in sys.argv: check_fresh(out, files)
-    with mp.Pool(min(8, os.cpu_count() or 4)) as pool:
-        res = [x for r in pool.map(scan, sorted(files)) for x in r]
+    res = [x for r in cached_map(scan, sorted(files), "kind", lambda r: any(x[0] == "ERR" for x in r)) for x in r]
     errs = [x for x in res if x[0] == "ERR"]; rows = [x for x in res if x[0] != "ERR"]
     newest = max(os.path.getmtime(p) for p in files)
     with open(out, "w", encoding="utf-8") as f:

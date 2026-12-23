@@ -12,7 +12,7 @@ not pay for it.
 |---|---|
 | A check agent handed a ready dump (normal case under `rev-program-review`) | **This file only.** |
 | A check agent that must read a **reference master** (ﾃｰﾌﾞﾙﾚｲｱｳﾄ, `04.ﾒｯｾｰｼﾞ管理_*`, `05.ｼｽﾃﾑ共通設計書`, `06-0x_*一覧_*`, `07.共通項目取得`, …) | This file. Read the master **live** with `scripts/live_dump.py <master> <out_dir> --sheets <regex>` (see "Reading a reference file yourself"). **Never** use the COM cross-session cache in `xlsx-excel-com-dump.md` for a master — it writes raw `Value2` with struck text included, and layouts carry struck cells too (TXJCM006 `[81,40]`). One out_dir per master (or `--prefix`, which also names the digest `_DELETED_DIGEST_<prefix>.txt`); anchor `--sheets` (`^ﾃｰﾌﾞﾙﾚｲｱｳﾄ$` — unanchored also matches `旧ﾃｰﾌﾞﾙﾚｲｱｳﾄ`, `JAG_…`, `…_20251002時点`); `--max-col` for very wide registries. `ｼｽﾃﾑ共通設計書.工程管理共通ﾙｰﾙ` → `05.ｼｽﾃﾑ共通設計書`. Prebuilt-lookup builders: `scripts/build_kbn_index.py` (区分名称), `scripts/build_screen_list.py` (screen names), `scripts/build_kind_table.py` + `scripts/kind_consistency.py` (入力可文字種, writing-rules W1f), `scripts/build_zoom_list.py` (zoom ledger, W7), `scripts/build_program_list.py` (program names, W8), `scripts/build_param_index.py` (sub-program 引数/戻り値 and screen (1)ﾊﾟﾗﾒｰﾀ定義 and callers, internal checks 12 and 18). `scripts/xlsx_zip.py` is a Python helper (`from xlsx_zip import iter_sheets`; no command line) that reads live cell text straight from the zip in seconds — visible sheets unless `include_hidden=True`, struck/gray cells and struck runs dropped, merged non-anchor cells skipped; unlike `live_dump.py` it does not drop a rich-text cell whose live runs are all gray, and time cells come back as day fractions. Use it when you only need a few cells of a reference workbook. |
-| The orchestrator, or a standalone run that must dump the **target workbook** itself | This file **and** `xlsx-excel-com-dump.md` in full. |
+| The orchestrator, or a standalone run that must dump the **target workbook** itself | This file; the dump is `scripts/live_dump.py`. `xlsx-excel-com-dump.md` only when that fails and COM is needed. |
 | Anyone building a reference index (画面項目辞書 …) | `reference-index.md` (builders, freshness, subsetting). Reading an index is covered below. |
 | `design-doc-formatting-consistency` | Additionally `xlsx-formatting-scan.md`. |
 
@@ -20,6 +20,48 @@ All `_shared/*.md` files ship **inside this plugin** (`<plugin root>/skills/_sha
 `~/.claude/skills/_shared/`. If a path doesn't resolve, glob `**/rev-skills/**/skills/_shared/<file>`
 and read the **marketplace** copy (`.claude/plugins/marketplaces/rev-skills/...`) — the
 `.claude/plugins/cache/...` copies lag behind it.
+
+## The prep manifest
+
+Under `rev-program-review` your prompt names a `MANIFEST.md` written by `scripts/rev_prep.py`. Read it first. **What it lists
+is already done — do not run it again**: the dump, the indexes and lookups, `scans/` (the output of `marking_scan.py`,
+`accordion_tab_scan.py`, `kind_consistency.py`, `sheet_fills.py`, `format_extract.py`) and `img/` (`extract_images.py` over every design
+sheet, hidden ones included). Wherever a SKILL.md says to run one of those scripts or to extract the pictures, open the listed output
+instead; run the script yourself only when there is no manifest (standalone) or the file is missing from it. A 「該当なし — 読まない」 line
+means that section's file has nothing to do on this workbook. Everything else in the SKILL.md applies unchanged.
+
+- **`layouts/INDEX.tsv`**: every ﾃｰﾌﾞﾙﾚｲｱｳﾄ file whose `A6` is a table ID of this workbook, already dumped as `live_dump.py <file>
+  <out>/<ID> --sheets "^ﾃｰﾌﾞﾙﾚｲｱｳﾄ$" --prefix <ID>` would, in the `dump/` format (a view also has its `SQL` sheet). Do not search for or dump these again. It lists
+  candidates, order 1 first; which one counts is still decided by `xlsx-db-column-check` step 3. A table the workbook does not name
+  (reached through 07 or a view's SQL) is not in it: dump that one yourself.
+- **corpus text**: is a wording or notation house usage? `python <plugin>/skills/_shared/scripts/corpus_text.py --grep <that path> --exclude
+  <program ID> "<written form>" "<your correction>" …` (`re:` before a regex) counts it over the WG's PHASE books and, apart, the
+  self-check workbook, in seconds. Never loop over the PHASE workbooks yourself.
+- Other masters: `live_dump.py` keeps what it has read, so your own call on a registry returns in about a second.
+
+## Read in batches
+
+Every round trip sends the whole context again. The `PSJCO405` REV (2026-12-21) made 1,029 of them with 1.15 calls each, re-read 200
+million tokens, and ran into the usage limit with 5 of 17 agents unfinished; read in batches, the typo check of the same workbook took 17
+round trips instead of 85 and found 10 of the earlier 11 defects plus 17 others. So put every call that does not wait for another's result
+**into one turn**:
+
+- First turn: `MANIFEST.md`. Second turn: this file and all of your SKILL.md, by the line ranges it lists (each fits one Read).
+- **The sheets your check reviews**: whole, by the listed ranges, up to about 4 full ranges (80k tokens) a turn, in the order your pass
+  prescribes. In the same turn append what the last batch settled to `progress.md` (below): the context is summarised at about 360k tokens.
+- **A sheet you only look things up in** (the 画面設計書 for an 更新条件表 check, a sibling's book, a master): not whole. Batching changes how
+  the reads are sent, not how much is read. Find the sections in the manifest's `outline.txt` or with Grep, then take all of them in one call:
+  `dump_cells.py <dump file> 95-260 560-800 1744`. One command shows at most 30,000 characters.
+- Look up many IDs, tables or phrases, and re-check many cited cells, with one script or one command, not one call each. Never `sleep` for a job that the harness
+  reports when it ends.
+
+## Keep a progress file
+
+A long check outgrows the context: on `PSJCO405` (2026-12-21) 11 of 17 agents were summarised midway, then read their SKILL.md and
+the dump again, and whatever the summary left out was gone. So keep `<your work folder>/progress.md` and append to it **as soon as an
+item is settled**: a finding (cell, quoted text, rule, basis) or 「<check no.> <sheet> 確認済み・指摘なし」. After a summary, read that file
+first and go on with what it does not list, re-reading only the SKILL.md sections still open. It is your own file: never open the
+other pass's.
 
 ## Rules common to every check skill
 
@@ -41,8 +83,9 @@ needed; `--hidden` because hidden sheets of the workbook under review are in sco
 - `python` (CPython 3.13, openpyxl 3.1.5) works; `python3` is a Store stub. Write scripts with the
   Write tool and run `python <path>`.
 - Cylance blocks running a `.ps1` file: pass PowerShell inline, or `Invoke-Expression (Get-Content … -Raw)`.
-- Read dump `.txt` files with the Read tool; **parse them in code only through `scripts/dump_cells.py`**
-  (`load()` groups tokens by `[r,c]`). A hand-written line-by-line parser drops every token after an
+- Read a sheet with the Read tool from the manifest's `read/` (`[row] col=value | col=value`: the dump's cells with the row number
+  written once; cite `[1022] … | 8=…` as `[1022,8]`; standalone: `dump_cells.py --read <dump_dir> <read_dir>`). **Parse in code only
+  the files of `dump/`, and only through `scripts/dump_cells.py`** (`load()` groups tokens by `[r,c]`). A hand-written line-by-line parser drops every token after an
   in-cell newline — that produced a false 中 finding in a full REV (PSJCO501 `TSJCA311` row 70).
 - Set `$env:PYTHONIOENCODING='utf-8'` before running python from PowerShell, or printing half-width
   katakana fails under cp932. `python -I` implies `-E` and ignores it: under `-I`, write results to a
@@ -52,14 +95,13 @@ needed; `--hidden` because hidden sheets of the workbook under review are in sco
   edits it was meant to make silently do not happen (rev-followup-check validation, 2026-12-07). A
   script that rewrites a text file opens it with `newline=""` (or writes bytes): text mode on Windows
   turns every `\n` into CRLF and the whole file shows as changed in git.
-- **openpyxl cannot open every workbook**: `PXJCO130_ﾛｯﾄﾄﾚｰｽ.xlsx` raises
-  `There is no item named 'xl/drawings/NULL' in the archive` (a dangling drawing relationship) while
-  Excel opens it fine. If the fallback dies this way, use the COM dump for that workbook — never skip it.
-- Under `rev-program-review` the orchestrator dumps the target with Excel COM by default; a check run
-  standalone dumps it with `scripts/live_dump.py` (no Excel needed). The openpyxl live dump
-  (`scripts/live_dump.py`, same output format, digest one line per cell) is the **validated** fallback
-  and the standalone route — it reproduced an independent openpyxl implementation cell for cell on
-  SXJCB147 (1,451 struck / 396 partial).
+- **Load a workbook with openpyxl only through `live_dump.fast_load(path)`** (`sys.path.insert(0, "<plugin>/skills/_shared/scripts")`).
+  It gives the same cells, fonts and merged ranges as `load_workbook(data_only=True, rich_text=True)` in a third to a quarter of the
+  time (PSJCO308 88 s → about 25 s) and opens `PXJCO130_ﾛｯﾄﾄﾚｰｽ.xlsx`, which plain openpyxl refuses (`There is no item named
+  'xl/drawings/NULL'`). Reading only: pictures and merged borders are not loaded, and `save()` is blocked.
+- The target is dumped with `scripts/live_dump.py` (no Excel needed; it reproduced an independent openpyxl implementation
+  cell for cell on SXJCB147, 1,451 struck / 396 partial). Excel COM is the fallback when it fails on a workbook; the COM
+  digest has another format (see "When to read `_DELETED_DIGEST.txt`").
 
 **Don't dump or read `詳細設計*` sheets** — the development team's sheet, out of scope (the shared dump
 skips them and records only their size). `design-doc-formatting-consistency` documents its own deliberate
@@ -173,7 +215,7 @@ script**, which implements every rule below and writes the shared-dump format:
 and then `dump_cells.py` to read the result. Write your own code only when you need cells the
 script skips (hidden sheets: `--hidden`). The rules, for that case:
 
-- `openpyxl.load_workbook(path, data_only=True, rich_text=True)`; `read_only=True` also keeps rich text
+- `live_dump.fast_load(path)`; `openpyxl.load_workbook(path, data_only=True, rich_text=True, read_only=True)` also keeps rich text
   (openpyxl 3.1.5, verified on `PXJCO101` `[620,31]`) and is much faster, but has no `merged_cells` —
   so the formatting scan must not use it.
 - **Merged ranges**: openpyxl returns `None` for every non-anchor cell. Keep it that way — Excel can
@@ -546,7 +588,7 @@ which group frame an item sits in, whether a control is drawn at all), get the p
 
 ## Workbook template notes
 
-- Read the dumped `.txt` files with the Read tool (not `cat`/Bash) — the `[row,col]=value`
+- Read the sheets of `read/` with the Read tool (not `cat`/Bash) — the `[row] col=value`
   format is compact enough to scan quickly and lets you cite exact cells back to the user.
 - Table/column-layout workbooks in `07_データベース・ファイル設計書(仮)`-style folders follow a
   fixed template: a **"ﾃｰﾌﾞﾙﾚｲｱｳﾄ"** sheet with the table ID/name at row 6

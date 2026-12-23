@@ -54,8 +54,8 @@ leftover/withdrawn is not scanned, any other hidden template sheet is, findings 
 dump's coordinates** (so struck/gray cells stay out — don't run your own strike scan) and skip
 non-anchor cells of merged ranges. Record each cell's font size and font name, and each rich-text
 run's size. Per sheet, take the mode of each and list every cell that differs — this raw list will be
-large and mostly noise. On a big workbook, run the openpyxl load in the background and pickle the
-extract (the shared doc's "Routes").
+large and mostly noise. The extract is ready in the manifest's `scans/format.pkl`; standalone, make it with
+`_shared/scripts/format_extract.py` (the shared doc's "Routes").
 
 **Before reporting anything, filter out the deliberate systematic patterns** documented in the
 shared doc (revision-memo columns, section-title/header template cells, 表紙 compared per column within

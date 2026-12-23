@@ -20,10 +20,11 @@ anywhere in the row → common); null when the sheet has no (1).
 usage: python build_param_index.py <ROOT> <out.json>
        python build_param_index.py <ROOT> <out.json> --check     (prints FRESH or STALE)
 """
-import glob, json, multiprocessing as mp, os, re, sys
+import glob, json, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from xlsx_zip import iter_sheets  # noqa: E402
+from book_cache import cached_map  # noqa: E402
 
 FORMAT = 2
 STALE_DIR = re.compile(r"\\(bk|draw\.io|高S\d+対応|90_Branches|開発DDL作成用|90_JAGUR各管理台帳|jira_slack_notifier)\\", re.I)
@@ -156,8 +157,7 @@ def main():
         return
     progs, screens, callers = {}, {}, {}
     # books are read in parallel; their results are merged in book order, so the JSON is the same as a serial run
-    with mp.Pool(min(8, os.cpu_count() or 4)) as pool:
-        results = pool.map(scan_book, books(root))
+    results = cached_map(scan_book, books(root), "param", lambda r: r[3])
     for b, pid, events, warn in results:
         for kind, name, *val in events:
             if kind == "caller":

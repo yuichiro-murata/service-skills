@@ -14,7 +14,7 @@ small index once and let the agents read the index.
 
 | Reference master | How to read it |
 |---|---|
-| `82.画面項目辞書_<WG>.xlsx` | **Index it — builder below.** |
+| `82.画面項目辞書_<WG>.xlsx` | **Index it** — `scripts/build_dict_index.py` (`rev_prep.py` runs it, and the subset). |
 | `<TableID>_<name>.xlsx` (ﾃｰﾌﾞﾙﾚｲｱｳﾄ) | **Not indexed** — read live with `scripts/live_dump.py --sheets "^ﾃｰﾌﾞﾙﾚｲｱｳﾄ$"`. |
 | `06-06_DB一覧_<WG>.xlsx` | **Not indexed** — read live with `scripts/live_dump.py`. |
 | `06-03_帳票一覧_<WG>.xlsm` | **Not indexed** — read live with `scripts/live_dump.py`. |
@@ -241,10 +241,9 @@ and cannot tell you which one you are holding — only the path can.
 Inputs: `$DictPath`, **one** `82.画面項目辞書_*.xlsx` (route with the table above; call the builder
 once per file). Returns the index path, building it only if the cached one is stale.
 
-**Without COM** (the user's Excel is open and the PID guard aborts): the same rules apply in
-openpyxl — `load_workbook(path, read_only=False, rich_text=True, data_only=True)` so struck parts are
-visible (the `live_dump.py` classify rules), the sheet table and column pairs below, the same CSV
-format and freshness header. Say in the prompt that the index was built through openpyxl.
+`python scripts/build_dict_index.py <82.画面項目辞書_X.xlsx> <out.csv> [--check]` implements everything in this section (no Excel). Checked
+2026-12-23 against the indexes built by hand before it: 共通 (1,340 records, 23 retired) and 工程管理 (3,668, 2 retired)
+identical. The rest of the section is why it does what it does; read it only to change the script.
 
 Three things about this file's structure, each of which produces a plausible-looking but useless
 index if you get it wrong:
@@ -302,149 +301,6 @@ Rows where the `連番` cell is empty are group separators (`ﾒﾆｭｰ`, `機
 or unused placeholder rows — skip them on that test alone; do not try to detect section headings by
 their text.
 
-Launch Excel with the PID guard from `xlsx-excel-com-dump.md` ("Record every EXCEL.EXE PID that
-already exists BEFORE launching our own instance") — omitted here only to keep the script readable.
-
-**Put the `Add-Type` for that guard's `GetWindowThreadProcessId` P/Invoke in the SAME PowerShell tool
-call as the builder body.** The PowerShell tool does not persist shell state between calls, so a
-separate `Add-Type` call looks like it succeeded and the next call then throws `Unable to find type`
-on the guard — see the fuller writeup in `xlsx-excel-com-dump.md` under the CS0675 paragraph. When
-building several dictionaries in one run (a program citing both its own WG's items and shared
-`XJZ`/`SJZ` ones), open **one** `Excel.Application` for the whole batch and one workbook per file
-inside it, rather than repeating the whole launch/quit cycle per dictionary.
-`CsvQ`, `IsGray`, `LiveText` and `Test-IndexFresh` above are assumed to be in scope.
-
-```powershell
-$src   = Get-Item -LiteralPath $DictPath
-$idxDir = Join-Path $env:USERPROFILE '.claude\skills\_cache\reference-index'
-New-Item -ItemType Directory -Force -Path $idxDir | Out-Null
-$idxPath = Join-Path $idxDir ("idx_screen-item-dictionary_" + $src.BaseName + ".csv")
-if (Test-IndexFresh $idxPath $src.FullName) { return $idxPath }   # reuse; open no Excel at all
-
-$excel = New-Object -ComObject Excel.Application     # + the PID guard, see above
-$excel.Visible = $false; $excel.DisplayAlerts = $false; $excel.ScreenUpdating = $false
-$wb = $null
-
-$L = New-Object System.Collections.Generic.List[string]
-$L.Add('# index: screen-item-dictionary')
-$L.Add("# source: $($src.Name)")
-$L.Add("# source-mtime-utc: $($src.LastWriteTimeUtc.ToString('o'))")
-$L.Add("# source-length: $($src.Length)")
-$L.Add('# columns: id,name')
-$nRec = 0; $nRetired = 0; $nRenamed = 0; $nSheets = 0
-
-# EVERYTHING that touches the open workbook goes inside try/finally. The builder throws on three
-# layout surprises, and without this the throw skips Close/Quit entirely — cleanup then depends on
-# the host process tearing down and releasing the COM references. That does happen when the script
-# runs as its own short-lived process (measured: the orphan Excel exits a few seconds later, so
-# don't judge a leak on a 1-2 second window), but it is not something to rely on inside a
-# long-lived session. Verified: on the injected-fault path Quit() runs and no orphan survives.
-try {
-$wb = $excel.Workbooks.Open($src.FullName, $true, $true)
-
-foreach ($sh in $wb.Worksheets) {
-    if ($sh.Visible -ne -1) { continue }
-
-    $used = $sh.UsedRange
-    $rowsN = $used.Rows.Count; $colsN = $used.Columns.Count
-    $r0 = $used.Row - 1; $c0 = $used.Column - 1
-    $rows = [Math]::Min($rowsN, 5000); $cols = [Math]::Min($colsN, 60)
-
-    # Probe ONLY the header band first. $used.Value2 on a non-dictionary sheet is pure waste -
-    # 翻訳リスト is 7,042 rows - and we cannot know it is one until the header fails to resolve.
-    $hp = [Math]::Min($rows, 20)
-    $hv = $sh.Range($sh.Cells.Item(1 + $r0, 1 + $c0),
-                    $sh.Cells.Item($hp + $r0, $cols + $c0)).Value2
-    # A 1x1 range yields a SCALAR, not a 2-D array, and $hv[$r,$c] would throw on it. An empty
-    # visible sheet is exactly that. None of the five files has one today; this is one line.
-    if ($hv -isnot [array]) { continue }
-    $hr = 0; $gc = 0; $nc = 0
-    for ($r = 1; $r -le $hp -and -not ($gc -and $nc); $r++) {
-        for ($c = 1; $c -le $cols; $c++) {
-            $x = $hv[$r,$c]; if ($null -eq $x) { continue }
-            $s = ([string]$x).Trim()
-            if ($s -eq '画面項目ID') { $hr = $r; $gc = $c }
-            elseif ($s -eq '画面項目名' -and $hr -eq $r) { $nc = $c }
-        }
-    }
-    # No header pair = not a dictionary sheet (改訂履歴 in every copy, plus Sheet1 and 翻訳リスト in
-    # the 工程管理 one). Skip it, do not throw.
-    if (-not ($hr -and $gc -and $nc)) { continue }
-    $nSheets++
-
-    $v = $used.Value2
-    if ($rowsN -gt 5000) { Write-Warning "$($sh.Name): $rowsN rows, capped at 5000 - index is incomplete" }
-    $gc1 = $gc + 1                                   # the 連番 sub-column
-    $sub = $v[($hr+1), $gc1]
-    if ($null -eq $sub -or ([string]$sub).Trim() -ne '連番') {
-        throw "unexpected dictionary layout in $($sh.Name): expected '連番' sub-header, got '$sub'"
-    }
-
-    $uStrike = $used.Font.Strikethrough      # NOTE: not $ws/$wS - PowerShell variable names are
-    $uColor  = $used.Font.Color              # case-INsensitive, so $wS would clobber a $ws sheet var
-    $clean = ($uStrike -isnot [System.DBNull]) -and ($uStrike -eq $false) -and
-             ($uColor  -isnot [System.DBNull]) -and (-not (IsGray $uColor))
-
-    $L.Add("# sheet: $($sh.Name)")
-    for ($r = $hr + 2; $r -le $rows; $r++) {
-        $sfx = $v[$r,$gc1]; if ($null -eq $sfx) { continue }        # separator / unused row
-        $pre = [string]$v[$r,$gc]
-        if (($pre + ([string]$sfx)).Trim().Length -eq 0) { continue }
-
-        if ($clean) {                                              # no formatting to resolve
-            $L.Add((CsvQ (($pre + ([string]$sfx)).Trim())) + "," + (CsvQ $v[$r,$nc]))
-            $nRec++
-            continue
-        }
-
-        $ar = $r + $r0
-        $a = LiveText $sh.Cells.Item($ar, ($gc  + $c0))
-        $b = LiveText $sh.Cells.Item($ar, ($gc1 + $c0))
-        if ($null -eq $b) { $nRetired++; continue }                # 連番 withdrawn = entry retired
-        # The category cell struck while the sequence survives means the entry is mid-recategorisation.
-        # Emitting the bare 連番 would put an id in the index that matches nothing in any design doc,
-        # so treat it as retired rather than half-registered. (0 rows on 工程管理 today - a guard.)
-        if ($null -eq $a -and ([string]$pre).Trim().Length -gt 0) { $nRetired++; continue }
-        $id = (([string]$a) + ([string]$b)).Trim()
-        if ($id.Length -eq 0) { $nRetired++; continue }
-
-        $nmCell = $sh.Cells.Item($ar, ($nc + $c0))
-        $nmLive = LiveText $nmCell
-        if (($nmCell.Font.Strikethrough -is [System.DBNull]) -and $null -ne $nmLive) { $nRenamed++ }
-
-        # If the array value and the absolute-cell value disagree on an unstruck row, the offset is
-        # wrong - fail loudly instead of emitting a shifted index.
-        if ($null -ne $a -and $null -ne $b -and
-            ($pre + ([string]$sfx)).Trim() -ne $id -and
-            ($sh.Cells.Item($ar,($gc+$c0)).Font.Strikethrough -eq $false) -and
-            ($sh.Cells.Item($ar,($gc1+$c0)).Font.Strikethrough -eq $false)) {
-            throw "UsedRange offset mismatch on $($sh.Name) row $ar"
-        }
-
-        $L.Add((CsvQ $id) + "," + (CsvQ $nmLive))
-        $nRec++
-    }
-}
-# Zero dictionary sheets means the wrong workbook, or a layout change. Fail loudly: writing the
-# header-only index here is the one outcome nothing downstream can distinguish from "clean".
-if ($nSheets -eq 0) {
-    throw "no dictionary sheet found in $($src.Name) - is this a 画面項目辞書 workbook?"
-}
-}
-finally {
-    if ($wb) { try { $wb.Close($false) } catch {} }
-    try { $excel.Quit() } catch {}
-    [System.Runtime.Interopservices.Marshal]::ReleaseComObject($excel) | Out-Null
-    [GC]::Collect()
-}
-[IO.File]::WriteAllLines($idxPath, $L, [Text.Encoding]::UTF8)
-"$idxPath : $nRec records, $nRetired retired, $nRenamed renamed-in-place"
-```
-
-**PowerShell indexing gotcha.** `$v[$r,$gc+1]` parses as a *three*-index lookup `$v[$r,$gc,1]` and
-throws `You cannot index into a 2 dimensional array`. Always parenthesise: `$v[$r,($gc+1)]`, or
-precompute `$gc1` as above.
-
 ## Subset to the program before handing the index to an agent
 
 The index is the artefact you cache; it is not necessarily what an agent should read. For one
@@ -457,8 +313,7 @@ Run this **once per index** — a program citing both its own WG's items and sha
 has two indexes and gets two subsets. `$tok` is built from the dump and does not change between
 them, so hoist it out of the loop if you are subsetting more than one.
 
-Inputs: `$dump` (that REV's dump directory), `$indexPath` (one index), `$subsetPath` (see the naming
-rule above). Verified end to end against the real 工程管理 index: an ID abutting Japanese
+Verified end to end against the real 工程管理 index: an ID abutting Japanese
 (`画面項目SJC0600の値`), a full-width one (`SJCGSJC30８A`), a `MENU` one, the two multi-line records
 and the comma-in-name record all come through intact, and the IDs that appear only in
 `_DELETED_DIGEST.txt` are correctly left out.
@@ -493,53 +348,7 @@ data-entry slip in the dictionary — but a subsetter that silently drops it is 
 invisible. `０-９`, `Ａ-Ｚ` and `ａ-ｚ` cover the full-width digits and
 letters. (No dictionary ID is shorter than 7 characters, so the `{4,}` floor is safe.)
 
-```powershell
-$sheetDumps = (Get-ChildItem -LiteralPath $dump -Filter '*.txt' |
-               Where-Object { -not $_.Name.StartsWith('_') }).FullName
-if (-not $sheetDumps) { throw "no sheet dumps under $dump" }
-$tok = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
-$runs = '[0-9A-Za-z_０-９Ａ-Ｚａ-ｚ]{4,}'   # ASCII + full-width 0-9 A-Z a-z
-foreach ($f in $sheetDumps) {
-    $text = [IO.File]::ReadAllText($f, [Text.Encoding]::UTF8)
-    foreach ($m in [regex]::Matches($text, $runs)) { [void]$tok.Add($m.Value) }
-}
-$idx  = [IO.File]::ReadAllLines($indexPath, [Text.Encoding]::UTF8)
-
-$keep = New-Object System.Collections.Generic.List[string]
-$i = 0; $total = 0
-while ($i -lt $idx.Count) {
-    $line = $idx[$i]
-    if ($line.StartsWith('#')) { $keep.Add($line); $i++; continue }
-    # absorb continuation lines until the record's quotes balance
-    $rec = $line; $i++
-    while ((([regex]::Matches($rec,'"')).Count % 2) -eq 1 -and $i -lt $idx.Count) {
-        $rec += "`r`n" + $idx[$i]; $i++
-    }
-    # first field, quote-aware
-    if ($rec.StartsWith('"')) {
-        $e = 1
-        while ($e -lt $rec.Length) {
-            if ($rec[$e] -eq '"') {
-                if ($e+1 -lt $rec.Length -and $rec[$e+1] -eq '"') { $e += 2; continue }   # escaped ""
-                break                                                                     # closing quote
-            }
-            $e++
-        }
-        $id = $rec.Substring(1, $e-1).Replace('""','"')
-    } else {
-        $c = $rec.IndexOf(',')
-        $id = if ($c -ge 0) { $rec.Substring(0,$c) } else { $rec }
-    }
-    if ($tok.Contains($id)) { $keep.Add($rec) }
-    $total++
-}
-# Count the FULL index here, from the index itself. Do not carry the builder's $nRec over: the
-# builder short-circuits and returns early whenever the cached index is still fresh, so on the
-# common path that variable was never assigned and the line would come out empty, which reads as a
-# truncated or failed subset.
-$keep.Add("# full-index-record-count: $total")
-[IO.File]::WriteAllLines($subsetPath, $keep, [Text.Encoding]::UTF8)
-```
+`python scripts/build_dict_index.py --subset <index.csv> <dump_dir> <subset.csv>` does all of this.
 
 Hand the agent **both paths** — the subset to read whole, the full index to grep. A record count
 cannot stand in for the full index: it says nothing about whether any particular ID is in there.

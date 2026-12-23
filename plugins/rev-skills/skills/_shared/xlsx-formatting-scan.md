@@ -1,8 +1,7 @@
 # Detecting font-size, font-name and cell-merge irregularities
 
 This is specific to `design-doc-formatting-consistency` — no other REV skill needs this technique,
-so it lives in its own file rather than in `_shared/xlsx-excel-com-dump.md` (which every REV skill
-reads) to avoid making every other skill pay the token cost of a section it never uses.
+so it lives in its own file: no other skill pays the token cost of a section it never uses.
 
 A separate class of defect from strikethrough: a cell whose **font size**, **font name** or **merge
 span** breaks from the surrounding pattern, usually left over from a copy-paste edit that didn't fully
@@ -32,19 +31,23 @@ one line ("書式ﾁｪｯｸ対象外: …"); never report their cells.
 
 ## Routes
 
+**With a prep manifest the extract is done**: `scans/format.pkl` (`_shared/scripts/format_extract.py`; its docstring gives the fields)
+holds, per template sheet, `(live text, size, name, runs, shrink-to-fit, bold)` for every dump coordinate and the full merge list, and
+`scans/format.txt` the sheets left out. Analyse from it; standalone, run the script yourself. The two routes below are for what it
+lacks (column widths, shapes) or when it fails.
+
 **openpyxl (validated end-to-end on PXJCO125; needs no Excel process — prefer it).**
-`wb = openpyxl.load_workbook(path, data_only=True, rich_text=True)` — **not** `read_only=True`, which
+`wb = live_dump.fast_load(path)` (`_shared/scripts/live_dump.py`: the same cells, fonts and merges as `load_workbook(path,
+data_only=True, rich_text=True)`, without redrawing merged borders or loading pictures) — **not** `read_only=True`, which
 has no `merged_cells`. Per cell: `cell.font.sz`, `cell.font.name`. A `CellRichText` value with runs of
 different sizes is "mixed": read each `TextBlock.font.sz` (run font name is `TextBlock.font.rFont`; a
 bare `str` part inherits the cell font) and treat the cell as "mixed, inspect manually". Merges:
 `ws.merged_cells.ranges` gives anchor (`min_row`/`min_col`) and span (`max_row-min_row+1`,
-`max_col-min_col+1`). Coordinates are sheet-absolute, so no UsedRange offset applies. Cost: the load
-alone took **124 s** for PXJCO125 (45 sheets, 41 visible), with a harmless "wmf image format is not
-supported" warning, and **~540 s for the 9 MB `PXJCO161`** — over the default tool timeout. Run the
+`max_col-min_col+1`). Coordinates are sheet-absolute, so no UsedRange offset applies. Cost: about 25 s for
+a 4 MB book and 50 s for the 9 MB `PXJCO161`. Run the
 extraction in the background (or at the maximum timeout), load once, and pickle what you need — per
 dump coordinate `(value, size, name, runs)` plus every sheet's full merge-range list — then analyse
-from the pickle. If openpyxl cannot open the workbook (agent-guide: `PXJCO130` raises
-`xl/drawings/NULL`), use COM.
+from the pickle. If openpyxl cannot open the workbook, use COM.
 
 **COM.** First read, in `xlsx-excel-com-dump.md`, `## The dump script` (the pre-existing-PID guard
 that stops you `Quit()`-ing the user's own Excel, and the Add-Type/inline rules),

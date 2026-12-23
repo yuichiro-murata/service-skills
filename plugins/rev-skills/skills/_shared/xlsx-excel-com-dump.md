@@ -1,5 +1,9 @@
 # Reading Unicorn design-doc Excel files via Excel COM
 
+> **Fallback only since 1.45.0.** `rev_prep.py` / `live_dump.py` make the dump (`rev-program-review` Step 3): validated cell for
+> cell against this COM route, 7-50 s a book, no Excel. Read this file only when `live_dump.py` fails on a workbook. Where the text
+> below calls COM the default route, or says `PXJCO130` cannot be opened without it, that is the older state.
+
 > **Split note.** The parts of this document a check agent needs while *reading* a dump —
 > folder exclusions, the no-sub-agent rule, what the live dump has already excluded and when to read
 > `_DELETED_DIGEST.txt`, parsing a dump line, program-structure variants, the 区分名称 lookup rule,

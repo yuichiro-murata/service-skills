@@ -10,7 +10,7 @@ candidates — not findings — for three rules. Read each one in the workbook o
        is NG. A row is NOT blank when it has a value in cols A-CZ (struck text counts: the row is still there),
        is covered by a shape/picture, by a merged cell whose anchor holds text, or is a table row (>= 10 cells with a
        left/right/bottom border; a row with only top borders - the line under a table - is blank). Hidden rows are
-       neither counted nor treated as content. Revision-margin cells (col >= DA) are ignored.
+       neither counted nor treated as content, even with text in them. Revision-margin cells (col >= DA) are ignored.
   W13  struck rows with no change memo at all: a block of consecutive rows holding struck text in cols A-CZ (a
        struck merged cell spans all its rows; rows with nothing in A-CZ do not break a block) where no row of the
        block carries a memo — any text at col >= DA, or a 「yyyy/m/d … 追加|削除|変更|修正」 cell anywhere on the
@@ -307,8 +307,8 @@ def w12(name, sh, stats):
             elif r1 < r:
                 crossing = True
         blank, k, hid = 0, r - 1, 0
-        while k > 0 and k not in occ and k not in shp:
-            if k in hidden:
+        while k > 0 and (k in hidden or (k not in occ and k not in shp)):
+            if k in hidden:  # even with text or a shape in it: the reader sees the rows around it as adjacent
                 hid += 1
             else:
                 blank += 1

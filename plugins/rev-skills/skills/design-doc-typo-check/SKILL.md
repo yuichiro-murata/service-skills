@@ -128,8 +128,9 @@ which is change history.
 4. Cross-check every candidate against context before reporting it as a real error:
    - **Is it house usage? Measure before reporting.** For any wording/notation candidate (not a plain
      wrong kanji), grep the self-check workbook `01_Doc\08_機能定義書\11_工程管理\XXXXX000_ｾﾙﾌﾁｪｯｸ用.xlsx`
-     and the PHASE corpus for both the written form and your proposed correction (live text — e.g. a
-     python loop over `live_dump.classify` with openpyxl `read_only=True, rich_text=True`). "The corpus"
+     and the PHASE corpus for both the written form and your proposed correction: one call of
+     `_shared/scripts/corpus_text.py --grep <corpus text of the manifest> --exclude <program ID> "<form>" "<correction>" …`
+     answers both, in live text (standalone: build it first, see its docstring). "The corpus"
      = the workbooks directly in `PHASE1`-`PHASE3`, excluding the target. If the corpus uses the written
      form at least as often as the correction, it is house usage: do not report it — also when the same
      workbook mixes both forms (PSJCO304 has `閉開` and `開閉`). The self-check sample decides only when it

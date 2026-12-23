@@ -1,6 +1,6 @@
 ---
 name: design-doc-writing-rules
-description: Check a design-doc workbook against the self-check workbook's (XXXXX000_ｾﾙﾌﾁｪｯｸ用.xlsx) writing rules: Ⅴ per-item rules (upper-case note on code inputs, button IDs (共通 XJZ/SJZ 9xxx first, else the WG's 9xxx), 選択 = □, No = ZZ9/1から連番/XJZ0425, TextBox/TextArea carry 桁数 and 入力可文字種, 入力可文字種 consistent across screens, zoom buttons 表示 Z + Ⅳ参照), 項番 gaps/duplicates, 取得件数 at the end of each 画面表示仕様 block, the standard ﾚｽﾎﾟﾝｽ wording, screen names followed by their 画面ID, and 画面表示仕様 search conditions (LIKE needs a match mode, 名称 searches 部分一致, code searches 前方一致 — `=` on a code input reported) and join order (INNER before LEFT), zoom names/IDs vs the ledger, other programs' names vs their file names, the 工程管理 order of quantity/lot/sort items, and leftover placeholders (`？`, `XXX` IDs), renamed terms and ﾕｰｻﾞｰID→作業者ｺｰﾄﾞ. How a doc is written, not cross-references (design-doc-internal-consistency) or ID numbering (naming-standard-compliance). Use when the user asks for 記述ルール/セルフチェック観点 compliance. For a full REV without named checks the entry point is `rev-program-review`; run this standalone only when selected there or asked for by name. Also W7 (zoom names/IDs vs 03.ｽﾞｰﾑ管理台帳), W8 (other programs' names = their 機能定義書 file names) and W11 (明細 items named 項目(1-N), never the marker on 表示). Also W12 (two blank rows before each major heading), W13/W14 (change-marking hygiene: struck rows with no margin memo at all, changed text not in the author's colour — 低, never listed in a follow-up), W15 (no message on the 画面ｸﾘｱﾎﾞﾀﾝ), W16 (no focus move after a zoom, unless the screen needs one) and W17 (disabled items' names black in the Ⅰ picture), with `_shared/scripts/marking_scan.py` for W12-W14. Also W18 (accordion headings carry a TAB number: the list screen's top 検索条件 last, others top-down right before their items — 工程管理共通ﾙｰﾙ 21), `_shared/scripts/accordion_tab_scan.py`).
+description: Check a design-doc workbook against the self-check workbook's (XXXXX000_ｾﾙﾌﾁｪｯｸ用.xlsx) writing rules - how a doc is written, W1-W18. Use when the user asks for 記述ルール/セルフチェック観点 compliance, 項番の飛び・重複, ﾎﾞﾀﾝID, 入力可文字種, 取得件数, ﾚｽﾎﾟﾝｽ表記, 検索条件の一致方法 (LIKE/部分一致/前方一致), ｽﾞｰﾑ名・ID, 並び順, 書きかけ記号・旧用語, (1-N), 大項目間の空行, 変更履歴・色の付け漏れ, ｽﾞｰﾑ後のﾌｫｰｶｽ or ｱｺｰﾃﾞｨｵﾝ見出しのTAB順. Covers Ⅴ per-item rules (upper-case note, button IDs, 選択, No, 桁数/文字種), numbering, 画面表示仕様 conditions and join order, screen/zoom/program names vs their IDs and ledgers, order of quantity/lot/sort items, placeholders, change-marking hygiene. Not cross-references (design-doc-internal-consistency) or ID numbering (naming-standard-compliance). For a full REV without named checks the entry point is `rev-program-review`; run this standalone only when selected there or asked for by name.
 ---
 
 # design-doc-writing-rules
@@ -242,7 +242,8 @@ not a vocabulary outlier — compare it only in the cross-screen check below, by
 Two comparisons:
 - **Against other programs** — report a row whose 文字種 differs from the value other programs use
   for the same item **when that value is dominant**: ≥ 5 rows from ≥ 3 distinct other programs, and
-  ≥ 80 % of those rows. Use the prebuilt table your prompt names, or standalone build it and list the
+  ≥ 80 % of those rows. With a prep manifest the candidates are already in
+  `scans/kind.txt` (only its two `#` lines = none; other W1f points are not in it). Standalone, build the table and list the
   candidates (scripts under `<plugin>\skills\_shared\scripts\`):
   `python build_kind_table.py <...\01_Doc\08_機能定義書\11_工程管理> kind.tsv` (~45 s, up to 3 min on a busy machine; the script
   itself limits a folder with `PHASE*` sub-folders to the workbooks directly inside them), then
@@ -990,6 +991,9 @@ findings), and 176 carry no marker at all — an upper bound, since that heurist
 areas. The rule is stated, the practice is uneven: **one line per sheet**, listing its areas (whole area / named
 items), so it does not bury the rest of the report.
 
+**W12-W18 counts and known locations** are in `measurements.md` in this folder: optional background, no rules; grep it for the
+program ID only when you want to know how common a shape is.
+
 ### W12 — 大項目の間の空行 (call-out 画面設計書 列12/行44 「大項目の間は２行とする。小項目は１行でよい。(石)」; my-review-skills 〔項目5〕〔機械〕; 回答 20261002 No.52・53, 20261023 PSJCO304 No.41; adopted 2026-12-07)
 
 A major heading is a col-2 (B) cell whose live text starts with a Roman numeral and `．`/`.` (`Ⅰ．`…`Ⅻ．`). Every
@@ -998,7 +1002,7 @@ row above it is covered by a shape or picture (I/O関連図, 画面ﾚｲｱｳ�
 回答 No.53). Three or more is NG. Zero rows under a shape is 要確認: check where the picture really ends. Severity
 低, **one line per sheet** listing each heading with the count found (`[61,2] 1行`, `[39,2] 11行`).
 
-Run the scan instead of counting by eye. Two blank rows look like one at most zoom levels.
+With a prep manifest the output is `scans/marking.txt`; standalone, run the scan instead of counting by eye. Two blank rows look like one at most zoom levels.
 `python _shared/scripts/marking_scan.py <workbook.xlsx> <scratch>/marking.txt [--hidden] [--tsv]`
 (about 1 s per book; 3.7 s at the 90th percentile; 30-70 s for `SXJCB141`). It writes one line per candidate:
 `W12 <sheet> [r,2] <verdict> 直前の行n=<セル|結合|罫線|図形> <heading>`. It also prints W13 and W14 candidates.
@@ -1012,7 +1016,8 @@ Read each line in the workbook or the dump before reporting it.
   spanned by a merged cell whose anchor holds text, or when it is a table row (≥ 10 cells with a left, right or
   bottom border). The row just under a table that has only top borders counts as blank, because it looks blank.
   Revision-margin text (col ≥ 105) never makes a row non-blank.
-- **Hidden rows** are skipped in the count: they are neither blank nor content. The verdict says `・非表示行n`.
+- **Hidden rows** are skipped in the count, with or without text in them: they are neither blank nor content, and the visible rows
+  around them read as adjacent (`PSJCO404` `GSJC404A` `[1665,2]`: rows 1624 and 1664 = two, fine). The verdict says `・非表示行n`.
 - **Shapes.** A shape closes the section only when it ends above the heading. A shape that crosses the heading row
   does not, for example a big I/O関連図 frame or a picture on the 3D half beside the text. The script marks it
   `・図形が見出しにかかる`: read those lines.
@@ -1025,17 +1030,6 @@ Read each line in the workbook or the dump before reporting it.
   - gaps between sub-items: 小項目 1行 is not judged mechanically. The ﾌｧｲﾙ出力仕様書 rule of one row between
     「1.ﾍｯﾀﾞｰ」「2.明細」「3.ﾌｯﾀｰ」 〔課題165-224〕 is not scanned.
 
-Measured 2026-12-07 over the 129 工程管理 PHASE1-3 books: 1,666 sheets including hidden non-leftover sheets, and
-2,515 headings judged. 2,163 are OK. The other 352 are candidates in 95 books and 250 sheets:
-
-| Gap found | Candidates |
-|---|---|
-| 1 row | 250 |
-| 3 or more rows | 68 (3行 40, 4行 20, 5行 4, 6行 1, 7行 1, 11行 2) |
-| 0 rows under a shape | 32 |
-| 0 rows | 2 |
-
-By sheet: 画面設計書 139, 機能定義書 110, ﾁｪｯｸ処理設計書 41, ﾌｧｲﾙ出力仕様書 32, ﾌｧｲﾙ入力仕様書 16, 帳票設計書 9.
 Every 1-row and 3+-row candidate sampled was real.
 
 Examples:
@@ -1086,13 +1080,6 @@ example `行125-126 行削除 [125,4]…` or `行88 語の削除・変更 [88,3]
 - **In a follow-up**, `rev-followup-check` does not list W13. Its Step 6 already drops a fix without a margin
   memo.
 
-Measured 2026-12-07 (129 books): 8,499 struck blocks, of which 8,183 have a memo on a row of the block. The other
-316 are candidates in 50 books and 154 sheets: 266 are 語の削除・変更 and 50 are 行削除. 107 of them have a memo on
-the neighbouring row. Two books give most of the candidates:
-- `PXJCO152`: 48.
-- `PSJAO501`: 41, mostly an unrecorded 設備→資源GRP rename across GSJA501B/C. Its 表紙 `[96,25]` records the rename
-  for GSJA501E only.
-
 Examples:
 - `PXJCO152` 機能定義書 `[88,3]` `A-[-⑤-]④.実行処理`: ④ is red, and rows 87-89 have no memo.
 - `PXJCO101` `GXJC101A` `[109,6]`/`[109,17]` `製造ｵｰﾀﾞｰ[-投入-]発行数`.
@@ -1133,17 +1120,6 @@ assume red. Write one line per sheet. The scan prints W14 lines with the date's 
   there, for example `PSJCO307` `TXJCM006` `[170,74]` `"[-0-]00016"`.
 - **In a follow-up**, `rev-followup-check` does not list W14. Its Step 6 already drops a fix without red text.
 
-Measured 2026-12-07 (129 books). The dated memo rows break down as:
-
-| Kind of memo row | Rows |
-|---|---|
-| coloured | 66,246 |
-| row-black, before the sibling and renumbering filters | 8,266 |
-| replace-black, before the date gate | 176 |
-| struck only (a deletion) | 14,300 |
-
-54 candidates remain, in 20 books and 31 sheets: 13 replace-black and 41 row-black.
-
 Examples:
 - `PSJCB301` 機能定義書 `[115,12]` `[-D-]C`: memo 2026/11/13, and 270 of the 271 rows changed that day are coloured.
 - `PSJCB301` `TSJCV016` `[9,16]` `[-①画面(GSJC301A)、②-]①起動ﾊﾟﾗﾒｰﾀ` (2026/10/1).
@@ -1176,15 +1152,6 @@ The rule is being applied: after REV, `PSJCO301` `GSJC301A` `[38,43]`, `PSJCO304
   - a message that is already struck;
   - what 画面ｸﾘｱ resets. That is the 検索条件保存ﾏｽﾀ wording of 〔観点33〕, not this rule.
 
-Measured 2026-12-07 over the 画面設計書 Ⅳ of the 129 books: 176 画面ｸﾘｱﾎﾞﾀﾝ events in 95 books. 146 have no
-message. 30 have one, in 19 books and 30 sheets:
-- PH1/PH2: `PSJAO203` GSJA203B `[977]`; `PSJAO241` GSJA241B, all three tabs; `PSJAO401` GSJA401B `[881]` and
-  GSJA401F `[558]`; `PSJAO702` GSJA702A `[146]`; `PXJAO233` GXJA233B `[388]` and GXJA233C `[108]`; `PXJCO906`
-  GXJC906A `[436]` and GXJC906B `[650]`; `PXJCO313` GXJC313A `[548]`.
-- PH3: `PSJAO205` GSJA205B/D; `PSJCO402` GSJC402A `[377]` and GSJC402B `[170]`; `PSJCO801` GSJC801B; `PSJCO802`
-  GSJC802B/C; `PSJCO806` GSJC806A; `PSJCOA06` GSJCA06B; `PSJCOA09` GSJCA09B/D/F; `PSJCOB02` GSJCB02A; `PSJCOB06`
-  GSJCB06A; `PSJCOB07` GSJCB07A; `PSJCOB09` GSJCB09B; `PSJCOB10` GSJCB10B/C.
-
 The PH3 events copy one template. Expect the message in new docs.
 
 ### W16 — ｽﾞｰﾑ後のﾌｫｰｶｽ (call-out 画面設計書(GXJA802A) 列6/行299 「ｽﾞｰﾑﾎﾞﾀﾝ押下時の処理完了後ﾌｫｰｶｽ移動は行わない。ただし、個別に設定する必要がある場合は移動可能とする。(ｺﾍﾞﾙｺKK)」, with 列42/行279 「ｲﾍﾞﾝﾄ後のﾌｫｰｶｽ移動の記載を行う。ﾛｽﾄﾌｫｰｶｽ時は不要(宮)」; adopted 2026-12-07)
@@ -1210,35 +1177,6 @@ mean the same and are fine.
   - ｽﾞｰﾑｲﾝ/ｽﾞｰﾑｱｳﾄ of a picture;
   - the other focus call-out, 列59/行284 「検索ﾎﾞﾀﾝのｲﾍﾞﾝﾄがある場合、「ﾌｫｰｶｽを検索ﾎﾞﾀﾝにｾｯﾄする。」にする」.
 
-Measured 2026-12-07 over the 129 books: 613 zoom events, which are 601 buttons named ｽﾞｰﾑ and 12 zoom-only buttons
-or links.
-
-| Focus after the zoom | Events | Books | Sheets |
-|---|---|---|---|
-| stays (473 use the house sentence) | 543 | 76 | |
-| moves | 60 | 12 | 16 |
-| no focus sentence | 8 | 5 | |
-
-Events that move the focus:
-- `PXJCO128` GXJC128B `[465]`-`[482]`: 10.
-- `PXJCO163` GXJC163B `[735]`-`[753]`, `[909]`, `[911]`: 10.
-- `PXJCO134` GXJC134A `[431]`-`[444]`: 9.
-- `PXJCO124` GXJC124A `[829]`-`[885]`: 6.
-- `PXJCO313` GXJC313A `[550]`-`[555]`: 6, each 「ﾌｫｰｶｽを次TAB位置にｾｯﾄする。」.
-- `PSJAO502` GSJA502A/B/C: 6, 「ﾌｫｰｶｽはG1.<ｺｰﾄﾞ>に移動する。」.
-- `PXJCO906` GXJC906A/B: 5.
-- `PXJCO123` GXJC123A `[509]`/`[513]`.
-- `PSJCO205` GSJC205A `[392]`/`[393]`.
-- `PXJCO122` GXJC122A `[634]`.
-- zoom-only buttons: `PXJCO130` GXJC130A `[209]` and GXJC130B `[670]`; `PSJCO902` GSJC902B `[148]`.
-
-Events with no focus sentence:
-- `PXJAO701` GXJA701B `[1292]`.
-- `PXJAO233` GXJA233A `[394]` and GXJA233B `[468]`.
-- `PSJCO205` GSJC205A `[400]`.
-- `PSJCO305` GSJC305A `[422]`/`[423]`.
-- `PXJCO101` GXJC101A `[586]`/`[587]` (links).
-
 The movers write a deliberate per-item tab chain, so expect 「個別に必要」 answers and keep the 要確認 wording.
 
 ### W17 — 非活性項目の名称は黒文字 (call-out 画面設計書(GXJA802A) 列33/行8 「画面項目非活性時、名称が表示される箇所は灰色文字でなく、黒文字。」, also レビュー観点 row 18; adopted 2026-12-07)
@@ -1254,20 +1192,7 @@ read, put W17 under "not checked".
 - **Not findings:** gray (disabled) buttons, including a Button drawn as gray text without a frame (`PSJCO306`
   `GSJC306A` 実績表項目, Ⅴ `[735,18]` = Button); unselected tab captions; anything on 画面ｲﾒｰｼﾞ sheets (not reviewed) or on a sheet whose name contains 参考 (out of scope).
 
-Measured 2026-12-07:
-- Text: no design cell in the 129 books pairs 非活性 with a colour word or says 灰色文字.
-- 画面設計書: 219 of the 220 visible sheets draw Ⅰ as a picture. None of the 10,061 cells above Ⅱ has gray text.
-- 画面ｲﾒｰｼﾞ sheets: 74 gray cells, all of them `PSJAO241`'s unselected tabs.
-- Pictures: five were sampled, and all draw disabled and name fields black on gray: `PXJCO128` GXJC128B, `PSJCO305`
-  GSJC305A, `PXJCO163` GXJC163B, `PSJCOB10` GSJCB10B, `PSJAO401` GSJA401A.
-
 Expect few findings. The rule is here so that a new mockup does not regress.
-
-Validation of W12-W17, 2026-12-07, on two books not used above (`PSJCO306`, `PSJCO502`): the scan ran in 1.6-1.9 s and
-gave W12 2 (both 1-row gaps, `GSJC306A` `[63,2]`, `GSJC306B` `[25,2]`) and W13 5, all real; an independent re-count
-matched it exactly. W14-W17 gave none (3 画面ｸﾘｱ events, 12 zoom events, 3 pictures read). The wording fixes above
-(shapes beside a heading, memos of the same edit elsewhere, numbered rows, line breaks in item names, sub-screen
-buttons, frameless gray buttons) come from that run.
 
 ### W18 — ｱｺｰﾃﾞｨｵﾝ見出しの TAB 順 (05.ｼｽﾃﾑ共通設計書 工程管理共通ﾙｰﾙ 21)「ｱｺｰﾃﾞｨｵﾝのﾀﾌﾞ操作について」, rewritten 2026/12/9 by 藤崎, 改訂履歴 No.119; ｾﾙﾌﾁｪｯｸ用 レビュー観点 No.39 and its sample GXJA802A `[336,21]` 検索条件 = 15; adopted 2026-12-11)
 
@@ -1281,7 +1206,7 @@ heading into the TAB order.
 
 Read 画面設計書 Ⅴ: the rows whose 属性 is `Accordion` (no other spelling occurs; names with `ﾍｯﾀﾞｰ` are table headers
 and 選択(ﾍｯﾀﾞｰ)), and the TAB column by its label, as in W1. A TAB may carry a footnote (`32⏎※5`): read the leading
-number. Run `_shared/scripts/accordion_tab_scan.py <workbook.xlsx>` (zip only, about 1 s a book): one line per heading
+number. With a prep manifest read `scans/accordion.tsv`; standalone, run `_shared/scripts/accordion_tab_scan.py <workbook.xlsx>` (zip only, about 1 s a book): one line per heading
 with the sheet's largest TAB, top/mid/● and a verdict below. Then confirm each non-OK line against the Ⅰ picture
 before writing it up: use the PNGs extracted for design-doc-internal-consistency check 5, or, when W18 runs without
 it, run `_shared/scripts/extract_images.py <workbook> <scratch>/img --sheets ^画面設計書` yourself.
@@ -1348,46 +1273,8 @@ both in that one line:
     still needs its number (W18a); its body does not;
   - the heading's Ⅳ event (ｸﾘｯｸ時 閉開) and its 画面項目ID (`XJZ0283` in the sample), which other checks own.
 
-Measured 2026-12-11 (SVN r86018) over the 130 PHASE1-3 books: 92 `Accordion` rows on 81 sheets in 64 books.
-- **Fixed by 藤崎 on 12/9-12/10** (NCRN-11162〜11179, 11537〜11551; memo 「ｱｺｰﾃﾞｨｵﾝ見出しにTAB順を振る（工程管理共通ﾙｰﾙ
-  21)）」): 49 headings, all OK except GSJA701A (要確認 above).
-  - 29 top 検索条件 headings and 2 top 基本情報 headings (GSJA501C/E): all last.
-  - 15 middle headings, all passing W18c: PXJCO129 GXJC129A ×1 and GXJC129B ×2, PXJCO130 GXJC130B ×4, PXJCO161
-    GXJC161B ×2, PXJCO163 GXJC163B ×2, PXJCO906 GXJC906A ×1 and GXJC906B ×3.
-  - GSJA203A/B: `●`.
-- **Still `-`: 43 headings in 31 books** (W18a; GSJC204A is 要確認). Rule 1, top 検索条件:
-  - PSJCO208 GSJC208A `[402]` (→42), PSJCO304 GSJC304A `[355]` (→43), PSJCO311 GSJC311A `[574]` (→32);
-  - PSJCO402 GSJC402A `[427]` (→27), PSJCO403 GSJC403A `[1912]` (→51), PSJCO404 GSJC404A `[1697]` (→24),
-    PSJCO405 GSJC405A `[1928]` (→52) — each after its sheet's middle heading below;
-  - PSJCO604 GSJC604A/B/C `[282]`/`[470]`/`[231]`;
-  - PSJCOA01 GSJCA01A `[222]`, PSJCOA03 GSJCA03A `[350]`, PSJCOA10 GSJCA10A `[197]`;
-  - PXJCO128 GXJC128A `[475]`, PXJCO134 GXJC134A `[503]`, PXJCO165 GXJC165A `[563]`, PXJCO193 GXJC193A `[759]`,
-    PXJCO313 GXJC313A `[616]`.
-
-  Rule 2, in the middle:
-  - PSJCO306 GSJC306A `[684]` 直近作業実績 (→10, body all Label);
-  - PSJCO403 GSJC403A `[2036]` 予定との比較 (→34);
-  - PSJCO404 GSJC404A `[1748]` 取込指定 (→23);
-  - PSJCO405 GSJC405A `[2094]` 予定との比較 (→47);
-  - plus PSJCO204 GSJC204A `[727]` (要確認 above).
-
-  ●-style, 20 headings: PSJAO202 GXJA202A, PSJAO205 GSJA205A, PSJCO801 GSJC801A/C, PSJCO802 GSJC802A/D, PSJCO805
-  GSJC805A/D/E/F, PSJCO806 GSJC806B, PSJCO807 GSJC807A, PSJCOA06 GSJCA06A/C, PSJCOA09 GSJCA09A/C, PSJCOB01
-  GSJCB01A, PSJCOB06 GSJCB06A, PSJCOB09 GSJCB09A, PSJCOB10 GSJCB10A.
-- **W18e**: PSJAO205 GSJA205C.
-- No W18b, W18c or W18d anywhere: the headings numbered so far were numbered by the rule's author. Expect W18c/W18d when
+No W18b, W18c or W18d anywhere when measured (2026-12-11): the headings numbered so far were numbered by the rule's author. Expect W18c/W18d when
   other designers fill in the 43 `-`.
-
-Validation, 2026-12-11. The corpus has no W18b-W18d, so two copies were edited first: PSJCO302 GSJC302A 検索条件 19 → 12,
-and PXJCO163 GXJC163B 明細 4 → 6. The script then gave W18b+W18d and W18c(i)(iii)+W18d, and left the other heading OK.
-A fresh agent ran this section on PSJCO405 (real) and on the PXJCO163 copy in about 7 minutes. Its findings matched the
-script and the pictures:
-- GSJC405A: two W18a, 47 and 52;
-- GXJC163B: 明細 6 → 4;
-- GSJC405B and GXJC163A: none. GSJC405B's 「>」/「v」 marks expand a row and are not headings.
-
-Its notes are folded in above: the order when both kinds are unnumbered, the fix number for W18b-W18d, one line per
-heading, an accordion that holds several areas, and extracting the pictures when W18 runs alone.
 
 ## Reporting
 

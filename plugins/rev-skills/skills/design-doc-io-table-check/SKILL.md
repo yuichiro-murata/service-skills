@@ -75,7 +75,8 @@ writes `SJCD401:社内加工予定金額` — TSJCD401 without its leading `T`, 
    backed by a real operation, or vice versa). Also confirm DB一覧 registration and テーブルレイアウト
    existence — search the correct top-level `<WG番号>_<WG名>WG\07_データベース・ファイル設計書(仮)`
    folder (PH3 > PH2 > top-level precedence), plus `01_Doc\07_データベース・ファイル設計書\` for
-   基準情報(JA)-prefix common tables, before ever reporting a layout as missing. A C/U/D letter with
+   基準情報(JA)-prefix common tables, before ever reporting a layout as missing. The prep manifest's
+   `layouts/INDEX.tsv` has done this search for every table ID in the workbook (dumps included; 「なし」 = no file with that `A6`). A C/U/D letter with
    **no 更新条件表 sheet behind it** is not skipped — see "No 更新条件表 for a written table" below.
 
 **Detailed rules and confirmed examples:**

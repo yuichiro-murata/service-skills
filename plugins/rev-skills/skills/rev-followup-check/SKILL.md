@@ -59,8 +59,8 @@ base shows — a PH3 ﾃｰﾌﾞﾙﾚｲｱｳﾄ created after the base switc
 the working copy or SVN. Run Python with `PYTHONIOENCODING=utf-8` and write logs to files: piped
 through PowerShell, sheet names come out garbled.
 
-Dump the **new** version for reading (`_shared/scripts/live_dump.py <new> <out> --hidden`, as
-`rev-program-review` Step 3.1). Dump the old one too when a sheet's change is large. In a live dump a
+Dump the **new** version (`_shared/scripts/live_dump.py <new> <out> --hidden`) and read its sheets from the reading copy
+(`dump_cells.py --read <out> <read>`, which also prints the line ranges to read; `agent-guide.md`). Dump the old one too when a sheet's change is large. In a live dump a
 line that does not start with `[r,c]=` continues the previous cell (cells hold line breaks): join it
 to the previous record before comparing — a parser that reads only `[r,c]=` lines misses text added
 on a cell's second line (PSJCO307 ﾁｪｯｸ No.37, 2026-12-03).
@@ -188,8 +188,7 @@ for whatever uses it. Apply the rules of the check skills named below; their SKI
    layout or 機能定義書 sheets it reads (1-5 s each against 134 s whole), `--skip-formulas --grep` for
    ledgers (its message IDs, 画面項目IDs, 共通ｺｰﾄﾞ keys); in three days 11 of about 50 partners had changed
    (`PSJCO306`, 2026-12-07), almost all without effect. For a search across many books, grep the sheet XML
-   inside the zip (`_shared/scripts/xlsx_zip.py` `iter_sheets()`, live text only) — a full openpyxl load of PXJCO161 did not finish in 15
-   minutes; the zip took 7 s. Redo the comparison for each one that changed. Say in the report which
+   inside the zip (`_shared/scripts/xlsx_zip.py` `iter_sheets()`, live text only) — the zip took 7 s on PXJCO161, `live_dump.fast_load()` about 50 s. Redo the comparison for each one that changed. Say in the report which
    changed and that they had no effect, when they had none.
 
 ## Step 5 — Machine checks: run them over the whole book, report only what is new

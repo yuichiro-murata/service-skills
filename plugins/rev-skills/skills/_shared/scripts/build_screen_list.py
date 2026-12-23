@@ -21,11 +21,12 @@ usage: python build_screen_list.py <...\\01_Doc\\08_機能定義書> <out.tsv> [
        --check: print FRESH/STALE for an existing <out.tsv> (format-version, file count with this
        script's own scope rules, newest mtime as a value) and exit 0/1 without rebuilding.
 """
-import datetime, glob, multiprocessing as mp, os, re, sys, time, warnings
+import datetime, glob, os, re, sys, time, warnings
 import openpyxl
 warnings.filterwarnings("ignore")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from live_dump import classify
+from book_cache import cached_map
 
 STALE_DIR = re.compile(r"\\(bk|draw\.io|高S\d+対応|90_Branches|開発DDL作成用|90_JAGUR各管理台帳|jira_slack_notifier)\\", re.I)
 STALE_FILE = re.compile(r"^(~\$|完了_)|XXXXX000")
@@ -94,11 +95,10 @@ def main():
     newest = max(os.path.getmtime(p) for p in files)
     t0 = time.time(); rows = []; errs = []; skipped = 0
     # workbooks are read in parallel; results (and the printed lines) are merged in file order, as a serial run
-    with mp.Pool(min(8, os.cpu_count() or 4)) as pool:
-        for r_rows, r_lines, r_err, r_skipped in pool.starmap(scan, [(p, root) for p in sorted(files)]):
-            rows += r_rows; skipped += r_skipped
-            for line in r_lines: print(line)
-            if r_err: errs.append(r_err)
+    for r_rows, r_lines, r_err, r_skipped in cached_map(scan, sorted(files), "screen", lambda r: r[2], args=(root,)):
+        rows += r_rows; skipped += r_skipped
+        for line in r_lines: print(line)
+        if r_err: errs.append(r_err)
     with open(out, "w", encoding="utf-8") as f:
         f.write("# lookup: screen-name -> screen-id (header row by its 画面ID label; sheet-name ID in the last column)\n")
         f.write("# scope: 01_Doc\\08_機能定義書, per WG: PHASE* top level where present, else recursive; stale copies skipped\n")

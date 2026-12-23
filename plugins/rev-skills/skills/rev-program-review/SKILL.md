@@ -106,95 +106,60 @@ to the next one unless the user says "同じ観点で" or similar.
 
 ## Step 3 — 選択されたチェックの実行
 
-1. **Dump the workbook once, up front** — before launching anything — and hand every check the
-   resulting text files. **Hidden sheets are included** (COM `$IncludeHiddenSheets = $true`, the script's
-   default; `live_dump.py … --hidden`), and both write `_HIDDEN.txt` (hidden sheets, hidden rows/columns
-   holding text) — pass its path in every agent's prompt with the digest's. `*画面ｲﾒｰｼﾞ*` sheets are
-   dumped too; only `詳細設計*` is skipped. Excel COM is the default; use `_shared/scripts/live_dump.py` instead (validated
-   cell-for-cell equivalent) when COM is unavailable or busy, or for a large workbook — on `PXJCO161`
-   (9 MB, 8,079 struck cells) COM managed 5 of 58 sheets in 35 min, live_dump all 58 in 580 s. Either
-   way, hand every check the
-   resulting scratchpad text files instead of letting each one re-dump the same workbook. See
-   `_shared/xlsx-excel-com-dump.md`, section "dump once, share the text" — that file ships **inside
-   this plugin** (`<plugin root>/skills/_shared/`), not under `~/.claude/skills/`; glob
-   `**/rev-skills/**/skills/_shared/xlsx-excel-com-dump.md` if the path doesn't resolve. (Exception:
-   `design-doc-formatting-consistency` reads fonts/merges itself (openpyxl preferred, COM as fallback);
-   only the bulk text dump is shared.)
-   `**/rev-skills/**/skills/_shared/xlsx-excel-com-dump.md` typically matches several copies — the
-   git-tracked marketplace copy (`.claude/plugins/marketplaces/rev-skills/plugins/rev-skills/...`)
-   **and** one or more older snapshots under `.claude/plugins/cache/rev-skills/<version>/...`. Always
-   read the **marketplace** copy: the cache lags behind it, and a stale cached copy has already cost
-   a run — the `PSJCO309` dump failed on the `Add-Type` CS0675 bitwise-or error that the marketplace
-   copy documents a fix for but the cached `1.1.1` copy predates. The cache is keyed on the
-   `version` in `.claude-plugin/plugin.json`, so editing a skill without bumping that version leaves
-   every cached copy stale **forever** — the loader sees a version it already has and never re-copies.
-   Bump the version in the same commit as any skill-content change.
-2. **Build the reference-master index in the same pre-launch step, if a selected check needs it** —
-   see `_shared/reference-index.md`. Four checks do: `design-doc-internal-consistency` (screen-item
-   IDs), `design-doc-writing-rules` (W1b: the `_共通` index — its 9xxx buttons decide a button's ID), `report-design-check` (the `画面項目ID` column on print items) and `file-output-spec-check`
-   (the `画面項目ID` column on a ﾌｧｲﾙ出力仕様書's ﾍｯﾀﾞｰ items) — all want the 画面項目辞書 index, so
-   build it once when any of them is selected. That doc instructs the *agent* to
-   stop rather than build it, so skipping this
-   step silently drops those checks' dictionary-registration test. Build **one index per dictionary
-   file the program's screen-item IDs route to** — the routing table in `_shared/agent-guide.md` maps each ID prefix to
-   its `82.画面項目辞書_*.xlsx`, and a program using shared `XJZ`/`SJZ` items needs the `_共通` file
-   as well as its own WG's. Subset each to the program's IDs, and pass both paths per file in the
-   agent's prompt — the subset to read, the full index to grep.
-   In the same step, build the folder-wide lookups that a check would otherwise rebuild per agent
-   with the shipped scripts, cached under `~/.claude/skills/_cache/reference-index/` with the file
-   names below. **Compare freshness as values** (datetime / integer), never as strings — Python and
-   PowerShell print different fractional-second digits, so a string compare always misses. A cache
-   file in an older format (e.g. a `__meta__` key, or a screen list without a `# scope:` line) is
-   stale: rebuild it.
-   - **区分名称 index** (`group → {区分: 区分名称}` from `09.区分名称_step2.xlsx`) — when
-     `design-doc-internal-consistency` is selected (check 11):
-     `python _shared/scripts/build_kbn_index.py <...\04_共通設計\09.区分名称_step2.xlsx> idx_kbn-name_09.区分名称_step2.json`
-     (~15 s; reads the sheet live; fresh while `source-mtime-utc`/`source-length` match the file).
-     It encodes the structure rules — groups separated by a truly blank row (struck rows are not
-     separators), sub-headings merged into their parent, titles split on `、`.
-   - **Screen-name list** (`画面名 → 画面ID` for every visible 画面設計書 under `01_Doc\08_機能定義書\`, all
-     WGs, minus the `agent-guide.md` exclusions) — when `design-doc-writing-rules` is selected (W5):
-     `python _shared/scripts/build_screen_list.py <...\01_Doc\08_機能定義書> lookup_screen-name_08_機能定義書_ALL.tsv`
-     (~1–2 min cold, 8 worker processes; finds the header row by its `画面ID` label, since row 4 is ﾌﾟﾛｸﾞﾗﾑID in 04_品質管理 /
-     05_受注出荷; skips stale copies; writes the sheet-name ID as a 5th column for W5; prints `NON-SCREEN-ID`
-     (a 画面ID cell holding a program ID) and `HEADER-MISMATCH` (header 画面ID ≠ the sheet's own ID) lines — doc defects
-     worth passing to `naming-standard-compliance` — pass those lines in naming's prompt). Check freshness
-     with `build_screen_list.py <root> <tsv> --check` (FRESH/STALE; it counts with its own scope rules and
-     checks `# format-version`) — never by recounting the folder yourself.
-   - **Parameter index** (sub-program 引数/戻り値, screen (1)ﾊﾟﾗﾒｰﾀ定義, and who names which program —
-     checks 12 and 18) — when `design-doc-internal-consistency` is selected:
-     `python _shared/scripts/build_param_index.py <...\01_Doc\08_機能定義書\<WG>> idx_param_<WG>.json` (~15 s for the 122
-     工程管理 books; reads the zip only; freshness by `--check`, which compares every book's mtime/size).
-   - **Relation index** (which programs call or feed which `XJC_ｼｽﾃﾑ共通設計書` common process — check 19) — when
-     `design-doc-internal-consistency` is selected and the WG folder holds `XJC_ｼｽﾃﾑ共通設計書.xlsx` (工程管理):
-     `python _shared/scripts/build_relation_index.py <...\01_Doc\08_機能定義書\11_工程管理> idx_relation_11_工程管理.json`
-     (~50 s for the 121 books; `--check` also compares the XJC_ book). Pass its path; check 19 is skipped for a program
-     with no relation (78 of 121).
-   - **Program-name list** (`機能ID → 機能名` from the 機能定義書 file names, all WGs) — when `design-doc-writing-rules`
-     (W8) or `design-doc-internal-consistency` (check 12 resolves other programs' IDs with it) is selected: `python _shared/scripts/build_program_list.py <...\01_Doc\08_機能定義書> lookup_program-name_08_機能定義書_ALL.tsv`
-     (~1 s; opens no workbook, so rebuild it every run).
-   - **Zoom list** (`ズームID → ｽﾞｰﾑ名称/表示名/個・共` from the visible `ｽﾞｰﾑ一覧*` sheets of the `03.ｽﾞｰﾑ管理台帳*.xlsx` ledgers
-     directly in `01_Doc\04_共通設計`) — when `design-doc-writing-rules` is selected (W7):
-     `python _shared/scripts/build_zoom_list.py <...\01_Doc\04_共通設計> lookup_zoom_03.ｽﾞｰﾑ管理台帳.tsv` (~12 s; `--check`).
-     Pass both paths in the writing-rules agent's prompt with the screen-name list.
-   - **入力可文字種 table** — when `design-doc-writing-rules` is selected (W1f):
-     `python _shared/scripts/build_kind_table.py <...\01_Doc\08_機能定義書\<WG>> lookup_kind_<WG>.tsv` (~45 s;
-     freshness by the same `--check` flag). Pass its path; the agent runs
-     `kind_consistency.py` on it for the program.
-   A check run standalone builds what it needs itself. **Launch order:** the screen-name list can take
-   1–2 minutes cold (it was 5–9 before 1.33.2 read books in parallel) — launch every other check first and launch `design-doc-writing-rules` (and give
-   naming the HEADER-MISMATCH / NON-SCREEN-ID lines) when the build finishes, instead of letting an agent
-   start against a missing file.
+1. **Run the prep script once, before launching anything** — it does all the shared work in one command:
+
+   `python _shared/scripts/rev_prep.py <workbook.xlsx> <scratch>/<PID> --checks <selected, or all>`
+
+   It writes `MANIFEST.md` (also printed) with every path the agents need: the live dump (**hidden sheets included**) and its reading copy (`read/`), the line
+   ranges to read each sheet and SKILL.md in, the digest, `_HIDDEN.txt`, the per-sheet `dead=`/`partial=` counts, the indexes and lookups the selected checks use, the
+   画面項目辞書 subsets, the script scans (`scans/`), the pictures (`img/`) and the table layouts (`layouts/`). About 15-60 s: only
+   books that changed since the last build are read again (`book_cache.py`, `live_dump.py`'s store). The first run on a machine, and
+   the first after these scripts change, takes about 3-4 minutes - run it in the background then. Workbook outside
+   `01_Doc\08_機能定義書\<WG>` (a copy, an SVN `cat`): add `--wg-dir <that WG folder>`. A step listed under 「失敗」 is run by hand:
+   the table below names its script. `*画面ｲﾒｰｼﾞ*` sheets are dumped too; only `詳細設計*` is skipped.
+   - The dump is `live_dump.py` (validated cell for cell against Excel COM; no Excel needed, and it does not touch an Excel the
+     user has open). Use the COM script in `_shared/xlsx-excel-com-dump.md` only when it fails on a workbook.
+   - These files ship **inside this plugin** (`<plugin root>/skills/_shared/`), not under `~/.claude/skills/`. If the path does
+     not resolve, glob `**/rev-skills/**/skills/_shared/scripts/rev_prep.py`; of several copies take the git-tracked
+     marketplace one (`.claude/plugins/marketplaces/rev-skills/plugins/rev-skills/...`), since `.claude/plugins/cache/...`
+     can be older.
+   - When editing a skill, bump `version` in `.claude-plugin/plugin.json` in the same commit: the cache is keyed on it, and an
+     unchanged version never reaches the installed copy.
+2. **What the prep builds, and for whom** (paths are in the manifest; do not rebuild or re-check them by hand):
+
+   | Artefact | Script | For |
+   |---|---|---|
+   | 画面項目辞書 index + subset, one per dictionary file the program's IDs route to | `build_dict_index.py` | internal (screen-item IDs), writing (W1b: the `_共通` one), report, file |
+   | 区分名称 index | `build_kbn_index.py` | internal (check 11) |
+   | parameter index | `build_param_index.py` | internal (checks 12, 18) |
+   | relation index (WG folders holding `XJC_ｼｽﾃﾑ共通設計書.xlsx`) | `build_relation_index.py` | internal (check 19) |
+   | program-name list | `build_program_list.py` | writing (W8), internal (check 12) |
+   | screen-name list | `build_screen_list.py` | writing (W5); its `NON-SCREEN-ID` / `HEADER-MISMATCH` lines go in naming's prompt |
+   | zoom list | `build_zoom_list.py` | writing (W7) |
+   | 入力可文字種 table → `scans/kind.txt` | `build_kind_table.py`, `kind_consistency.py` | writing (W1f) |
+   | `scans/marking.txt`, `scans/accordion.tsv` | `marking_scan.py`, `accordion_tab_scan.py` | writing (W12-W14, W18) |
+   | `scans/fills.tsv` | `sheet_fills.py` | internal (check 14 d) |
+   | `scans/format.pkl` | `format_extract.py` | formatting |
+   | `layouts/` (`INDEX.tsv`, one folder per layout file) | `layout_dump.py` | column, update, io |
+   | `outline.txt` (section headings of every sheet, with rows) | `rev_prep.py` itself | any check that only looks things up in a sheet |
+   | corpus text of the PHASE books | `corpus_text.py` | typo (is it house usage?); any check may search it |
+   | the masters stored for `live_dump.py` (07, 04, 05, 02, 06-0x …: `WARM` in `rev_prep.py`) | `live_dump.py --warm` | every check that reads one |
+   | `img/` (`index.tsv`, `covered.txt`, PNGs) | `extract_images.py` | internal (checks 5, 13), writing (W17, W18) |
+
+   Both passes read the same scans: the scripts are deterministic, so a second run would only repeat them. Judging their
+   candidates stays each pass's own work. The manifest's 「該当時だけ読む節」 says whether internal check 19 and column S14
+   apply; copy those lines into the prompt of the agent concerned.
 3. Run the selected checks as one combined pass — in parallel background agents when there are
    several, **twice over** (Step 3.2 below: two independent passes per check by default). Follow each selected skill's own SKILL.md as the authority for how that check is done;
-   this skill only decides *which* checks run. **Each agent's prompt must say**: read
-   `_shared/agent-guide.md` (not the whole of `xlsx-excel-com-dump.md`), the dump directory and
-   digest path (`_DELETED_DIGEST.txt`, or `_DELETED_DIGEST_<prefix>.txt` from a `--prefix` live dump), the
-   `_HIDDEN.txt` path (`_HIDDEN_<prefix>.txt` with `--prefix`), the `07.共通項目取得.xlsx` path
-   (`01_Doc\04_共通設計\`) to `xlsx-db-column-check` for S5, the per-sheet `dead=`/`partial=` counts the dump printed (and which sheets are hidden), and the
-   index/lookup paths that check uses — and that the workbook must never be saved. Do not tell the
+   this skill only decides *which* checks run. **Each agent's prompt must say**: first turn
+   `MANIFEST.md` (give its path), second turn `_shared/agent-guide.md` (not `xlsx-excel-com-dump.md`) together with its whole SKILL.md,
+   by the line ranges the manifest lists, then the sheets in batches as the guide says (the reviewed ones whole, look-up ones by rows). The manifest names
+   the reading copy, the dump, digest, `_HIDDEN.txt`, scans, pictures, index/lookup paths and the `dead=`/`partial=` counts, and
+   `07.共通項目取得.xlsx` for `xlsx-db-column-check` S5. Also say its own work folder (`<scratch>/<PID>/work_<check>_pass<n>`, where it keeps
+   `progress.md` as the guide says), which sheets are hidden,
+   and that the workbook must never be saved. Do not tell the
    formatting agent to load read-only: its scan needs `merged_cells`, which `read_only=True` lacks. The orchestrator itself
-   reads both `agent-guide.md` and `xlsx-excel-com-dump.md`, since it produces the dump.
+   reads `agent-guide.md`; `xlsx-excel-com-dump.md` only when it has to fall back to COM.
 4. Do **not** post a status update as each agent finishes. Wait until every check in the batch has
    completed, then compose and post **one** merged report.
 
@@ -242,7 +207,7 @@ about them — on the `PXJCO124` REV the user's very next message after the repo
    is for. A 両方 finding still goes through 1–3 below (both passes can read the same struck cell).
 
 1. **Strikethrough / gray-out.** For every cell a finding cites — the cited cell **and the cells
-   used as the comparison basis** — re-read the original with openpyxl and classify it
+   used as the comparison basis** — re-read the original with openpyxl (`fast_load()` + `classify()` of `_shared/scripts/live_dump.py`, one load for all cells) and classify it
    `LIVE` / `PARTIAL` / `DEAD`. A finding whose evidence turns out to be struck text is withdrawn.
    The shared live dump already removes struck text, so agents working from it are usually safe, but
    an agent that consulted `_DELETED_DIGEST.txt` may have reasoned about dead content, and a

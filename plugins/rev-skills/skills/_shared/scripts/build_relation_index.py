@@ -23,11 +23,12 @@ usage: python build_relation_index.py <ROOT> <out.json>
        python build_relation_index.py <ROOT> <out.json> --check     (prints FRESH or STALE)
 ROOT = the WG folder holding XJC_ｼｽﾃﾑ共通設計書.xlsx (01_Doc\\08_機能定義書\\11_工程管理). ~50 s for 121 books (8 worker processes).
 """
-import collections, json, multiprocessing as mp, os, re, sys
+import collections, json, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from xlsx_zip import iter_sheets  # noqa: E402
 from build_param_index import books  # noqa: E402
+from book_cache import cached_map  # noqa: E402
 
 FORMAT = 1
 XJC_NAME = "XJC_ｼｽﾃﾑ共通設計書.xlsx"
@@ -161,12 +162,12 @@ def main():
     x = read_xjc(xjc)
     programs = {}
     # books are read in parallel; results are merged in book order, so the JSON is the same as a serial run
-    with mp.Pool(min(8, os.cpu_count() or 4), initializer=_init, initargs=(x,)) as pool:
-        for p, rec, err in pool.map(_scan, progs_paths):
-            if err:   # one unreadable book must not stop the index
-                print(f"WARNING: {os.path.basename(p)}: {err}", file=sys.stderr)
-            else:
-                programs[os.path.basename(p).split("_")[0]] = rec
+    # what the XJC_ book says decides every book's result, so it is part of the cache key
+    for p, rec, err in cached_map(_scan, progs_paths, "relation", lambda r: r[2], extra=x, initializer=_init, initargs=(x,)):
+        if err:   # one unreadable book must not stop the index
+            print(f"WARNING: {os.path.basename(p)}: {err}", file=sys.stderr)
+        else:
+            programs[os.path.basename(p).split("_")[0]] = rec
     json.dump({"format-version": FORMAT, "root": root, "books": found, "xjc": xstamp, **x, "programs": programs},
               open(outp, "w", encoding="utf-8"), ensure_ascii=False)
     sys.stdout.reconfigure(encoding="utf-8")
