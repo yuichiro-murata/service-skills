@@ -722,7 +722,11 @@ matches (`PXJCO161` fixed the same by NCRN-7851).
   r286/287 has four). Columns: A name, B JOB, C ｷｰ1, D ｷｰ2, E ｷｰ3, ﾎﾞﾃﾞｨn in column n+5 (F = ﾎﾞﾃﾞｨ1 … AI = ﾎﾞﾃﾞｨ30). Take
   the rows whose B/C (and D, when the query fixes ｷｰ2) match and read the meaning from, in order: (1) the meaning row after
   the `$$` row — B empty, or D/E/F holding Japanese headings rather than values (SJA/J0 r894 and SJC/58 r641 carry them
-  in E/F) — where D is ｷｰ2's meaning when ｷｰ2 varies, E is ｷｰ3's and F… the ﾎﾞﾃﾞｨ's (SJC/86/09 r839/r840: `E840` `工程ｺｰﾄﾞ5桁`); (2) the JAGUR CSV in the `$$` row's G (header 「ﾎﾞﾃﾞｨ2／ﾎﾞﾃﾞｨ1～14
+  in E/F) — where D is ｷｰ2's meaning when ｷｰ2 varies, E is ｷｰ3's and F… the ﾎﾞﾃﾞｨ's (SJC/86/09 r839/r840: `E840` `工程ｺｰﾄﾞ5桁`).
+  In the 【SJC】 sheet the fill, not column B, tells the rows apart: a 黄色 (FFFF00) heading row — `$$`, or a heading in
+  ｷｰ3 (SJC/B6/00000 r1389 `対象ｺｰﾄﾞ`, B6/00007 r1570 `00`; 16 such rows) — then a ﾃｰﾏ色3 meaning row that may carry B–E
+  with ｷｰ3 `00` (SJC/B5 r1387, BI r1775, BO r1800), then white data rows. Colored rows are headings, not data: never
+  report them as a duplicate key or count them among the rows a lookup returns (2026-12-08, 2 such findings withdrawn); (2) the JAGUR CSV in the `$$` row's G (header 「ﾎﾞﾃﾞｨ2／ﾎﾞﾃﾞｨ1～14
   定義」), groups of five `name,length,…` — the first is ｷｰ3, then ﾎﾞﾃﾞｨ1… (XJC/03/00 r3 `工程ｺｰﾄﾞ5桁,5,…`); (3) the data
   rows — real values, or placeholders (`(確定次第記載)`, `(工程ｺｰﾄﾞ5桁)`, `KOTEI001`) that confirm nothing. One JOB/ｷｰ1 can
   hold two settings (SJC/AJ r1298 焼成資源工程 ｷｰ2 = 資源ｺｰﾄﾞ / ｷｰ3 = 工程ｺｰﾄﾞ, r1336 設備別項目非表示設定 ｷｰ2 = 00 / ｷｰ3 =
